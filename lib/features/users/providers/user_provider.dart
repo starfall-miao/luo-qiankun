@@ -216,14 +216,19 @@ class UserProvider extends ChangeNotifier {
         '己': '土', '庚': '金', '辛': '金', '壬': '水', '癸': '水',
       };
       final wx = ganWx[dayGan] ?? '土';
-      // 五行统计（天干地支散字）
+      // 五行统计（天干 + 地支本气）。ganWx 只覆盖 10 天干，地支字符会被
+      // ganWx[ch] 返回 null 而漏算，故补 zhiWx 地支本气映射一起统计。
       final counts = {for (final k in ['木', '火', '土', '金', '水']) k: 0};
+      const zhiWx = {
+        '子': '水', '丑': '土', '寅': '木', '卯': '木', '辰': '土', '巳': '火',
+        '午': '火', '未': '土', '申': '金', '酉': '金', '戌': '土', '亥': '水',
+      };
       final zhuGZ = [
         r.yearZhu.ganZhi, r.monthZhu.ganZhi, r.dayZhu.ganZhi, r.hourZhu.ganZhi
       ];
       for (final gz in zhuGZ) {
         for (final ch in gz.split('')) {
-          final w = ganWx[ch];
+          final w = ganWx[ch] ?? zhiWx[ch];
           if (w != null) counts[w] = counts[w]! + 1;
         }
       }

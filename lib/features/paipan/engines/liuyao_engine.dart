@@ -824,7 +824,7 @@ class LiuYaoEngine {
       if (yao.diZhi == null) continue;
       final zhi = zhiOf[yao.diZhi];
       if (zhi == null) continue;
-      yao.isYuePo = chongMap[monthZhi] == zhi;
+      yao.isYuePo = chongMap[monthZhi] == zhi || chongMap[zhi] == monthZhi;
     }
   }
 

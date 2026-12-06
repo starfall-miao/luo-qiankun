@@ -75,13 +75,24 @@ jobs:
           fi
 
       # Release APK（已签名）
-      - name: 🏗️ 构建 Release APK
+      # fat APK：内含 arm64+arm32+x86_64 三套 so，体积最大，作通用兜底
+      - name: 🏗️ 构建 Release APK（通用 fat 包）
         run: flutter build apk --release --build-number=${{ env.BUILD_NUMBER }}
       - uses: actions/upload-artifact@v4
         with:
           name: android-release-apk
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
+
+      # 拆分单架构 APK：每包只含一套 so，比 fat 包小一大半。
+      # 用户按机型下载对应架构即可（现代真机基本全是 arm64）。
+      - name: 🏗️ 构建拆分架构 APK（arm64 / arm32）
+        run: flutter build apk --release --split-per-abi --build-number=${{ env.BUILD_NUMBER }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-release-apk-split
+          path: build/app/outputs/flutter-apk/*release*.apk
+          if-no-files-found: warn
 
       # Debug APK（未签名，备用，非必过）
       - name: 🏗️ 构建 Debug APK
@@ -203,11 +214,22 @@ jobs:
           if-no-files-found: warn
 
   ###########################################################################
-  # 6️⃣ macOS 桌面
+  # 6️⃣ macOS 桌面（arm64 Apple Silicon + x64 Intel，各自单架构，避免 universal 体积翻倍）
   ###########################################################################
   macos:
     needs: [analyze]
     runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # ARCHS 环境变量控制 Xcode 目标架构（flutter build macos 本身
+          # 没有 --arches 参数，那个是 iOS 专用的）。默认会产出 universal
+          # （arm64+x86_64 合一）二进制，体积约为单架构两倍。
+          - arch: arm64      # Apple Silicon（M 系列），当前主流
+            xcode_arch: arm64
+          - arch: x64        # Intel
+            xcode_arch: x86_64
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -217,11 +239,13 @@ jobs:
       - run: flutter pub get
       - name: Drift 代码生成
         run: dart run build_runner build
-      - name: 🏗️ 构建 macOS 桌面版
+      - name: 🏗️ 构建 macOS 桌面版（${{ matrix.arch }}）
+        env:
+          ARCHS: ${{ matrix.xcode_arch }}
         run: flutter build macos --release --build-number=${{ env.BUILD_NUMBER }}
       - uses: actions/upload-artifact@v4
         with:
-          name: macos-release
+          name: macos-release-${{ matrix.arch }}
           path: build/macos/Build/Products/Release/
           if-no-files-found: warn
 
@@ -249,6 +273,12 @@ jobs:
           name: android-release-apk
           path: release/
 
+      # 拆分单架构 APK（arm64 / arm32 / x86_64），体积更小，用户按机型选用
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-release-apk-split
+          path: release/apk-split/
+
       # Debug APK 为容忍构建（continue-on-error，JetifyTransform 可能失败），
       # 未上传 artifact 时无缝跳过，避免 release 因此中断
       - uses: actions/download-artifact@v4
@@ -273,9 +303,11 @@ jobs:
           # 下载并打包 Linux
           gh run download ${{ github.run_id }} -n linux-release -D /tmp/linux
           cd /tmp/linux && zip -r ${{ github.workspace }}/release/desktop/linux-release.zip . && cd -
-          # 下载并打包 macOS
-          gh run download ${{ github.run_id }} -n macos-release -D /tmp/macos
-          cd /tmp/macos && zip -r ${{ github.workspace }}/release/desktop/macos-release.zip . && cd -
+          # 下载并打包 macOS（arm64 / x64 各自单架构）
+          gh run download ${{ github.run_id }} -n macos-release-arm64 -D /tmp/macos-arm64
+          cd /tmp/macos-arm64 && zip -r ${{ github.workspace }}/release/desktop/macos-arm64.zip . && cd -
+          gh run download ${{ github.run_id }} -n macos-release-x64 -D /tmp/macos-x64
+          cd /tmp/macos-x64 && zip -r ${{ github.workspace }}/release/desktop/macos-x64.zip . && cd -
         env:
           GH_TOKEN: ${{ github.token }}
 
@@ -291,11 +323,12 @@ jobs:
           日期: $(date '+%Y-%m-%d %H:%M')
 
           ### 📦 包含的构建产物
-          - 📱 Android Release APK（已签名）
+          - 📱 Android Release APK 通用包（已签名，含全部架构）
+          - 📱 Android Release APK 单架构包（arm64 / arm32 / x86_64，体积更小，按机型选用）
           - 📲 iOS 自签名 ipa（可 sideload 安装）
           - 🪟 Windows 桌面版
           - 🐧 Linux 桌面版
-          - 🍎 macOS 桌面版
+          - 🍎 macOS 桌面版（Apple Silicon arm64 / Intel x64 各一份）
 
           ### ⚠️ 注意事项
           - 这是测试版本，可能存在不稳定因素
@@ -326,6 +359,7 @@ jobs:
           prerelease: true
           files: |
             release/*.apk
+            release/apk-split/*.apk
             release/*.ipa
             release/desktop/*.zip
           fail_on_unmatched_files: false

@@ -290,7 +290,7 @@ class AiSolveManager extends ChangeNotifier {
       _persist(job);
     }
     Logger.instance.info('AI解卦',
-        '后台任务结束（id=${job.caseId} · $job.logTag · 取消=$cancelled · 长度=${job.content.length}）');
+        '后台任务结束（id=${job.caseId} · ${job.logTag} · 取消=$cancelled · 长度=${job.content.length}）');
     notifyListeners();
   }
 

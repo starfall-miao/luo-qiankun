@@ -565,6 +565,7 @@ class _PaipanPageState extends State<PaipanPage> with SingleTickerProviderStateM
 
       // 模拟短加载延迟（增强仪式感）
       Future.delayed(const Duration(milliseconds: 300), () {
+        if (!mounted) return; // State 已销毁时不得触碰 _animCtrl / setState
         pr.setLiuyaoResult(r);
         _animCtrl.forward(from: 0); // 排盘结果出现动画（淡入+上移）
         setState(() => _isLoading = false);
@@ -812,10 +813,21 @@ class _PaipanPageState extends State<PaipanPage> with SingleTickerProviderStateM
           return;
         }
         setState(() => _emptyInputWarn = false);
-        final a = int.tryParse(aText) ?? 0;
-        final b = int.tryParse(bText) ?? 0;
-        final c = int.tryParse(cText) ?? 0;
+        // 非数字文本（如 abc / 全角数字）tryParse 返回 null，
+        // 不能 ?? 0 静默兜底，否则 0 会恒排出「坤为地·上爻动」误导用户。
+        // 与六爻数字起卦保持一致：判空 + 报错返回。
+        final a = int.tryParse(aText);
+        final b = int.tryParse(bText);
+        final c = int.tryParse(cText);
+        if (a == null || b == null || c == null) {
+          setState(() => _isLoading = false);
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('请输入三个有效数字'), duration: Duration(seconds: 2)),
+          );
+          return;
+        }
         Future.delayed(const Duration(milliseconds: 300), () {
+          if (!mounted) return;
           pr.setMeihuaResult(MeihuaEngine.fromNumbers(a, b, c));
           _animCtrl.forward();
           setState(() => _isLoading = false);
@@ -841,6 +853,7 @@ class _PaipanPageState extends State<PaipanPage> with SingleTickerProviderStateM
             : (int.tryParse(cText) ?? 1);
         final moving = (rawC % 6) == 0 ? 5 : (rawC % 6) - 1; // 余0→上爻
         Future.delayed(const Duration(milliseconds: 300), () {
+          if (!mounted) return;
           pr.setMeihuaResult(MeihuaEngine.fromTrigrams(upper, lower, moving));
           _animCtrl.forward();
           setState(() => _isLoading = false);
@@ -848,6 +861,7 @@ class _PaipanPageState extends State<PaipanPage> with SingleTickerProviderStateM
         });
       } else {
         Future.delayed(const Duration(milliseconds: 300), () {
+          if (!mounted) return;
           pr.setMeihuaResult(MeihuaEngine.fromDateTime(_selectedTime));
           _animCtrl.forward();
           setState(() => _isLoading = false);

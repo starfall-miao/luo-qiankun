@@ -292,4 +292,13 @@ class CaseProvider extends ChangeNotifier {
       Logger.instance.error('CaseProvider', 'updateAiMessages 未找到卦例 id: $id');
     }
   }
+
+  /// 释放底层 SQLite 连接（LazyDatabase+NativeDatabase 打开的句柄与 -wal/-shm
+  /// 文件不会随 GC 立即回收，Provider 重建/测试收尾时需显式关闭，避免连接泄漏）。
+  @override
+  void dispose() {
+    _db?.close();
+    _db = null;
+    super.dispose();
+  }
 }

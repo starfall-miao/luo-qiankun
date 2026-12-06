@@ -493,13 +493,17 @@ class CompassPainter extends CustomPainter {
         textDirection: TextDirection.ltr,
         textAlign: TextAlign.center,
       )..layout();
+      // 先缓存尺寸再 dispose：dispose 后不可再读 tp.width/height，
+      // 且 TextPainter 持有原生排版资源，罗盘高频重建需逐个释放。
+      final tw = tp.width, th = tp.height;
       tp.paint(
         canvas,
         Offset(
-          center.dx + textR * math.sin(angle) - tp.width / 2,
-          center.dy - textR * math.cos(angle) - tp.height / 2,
+          center.dx + textR * math.sin(angle) - tw / 2,
+          center.dy - textR * math.cos(angle) - th / 2,
         ),
       );
+      tp.dispose();
     }
 
     // ========== 环带分隔线 ==========
@@ -528,13 +532,15 @@ class CompassPainter extends CustomPainter {
         textDirection: TextDirection.ltr,
         textAlign: TextAlign.center,
       )..layout();
+      final bw = tp.width, bh = tp.height;
       tp.paint(
         canvas,
         Offset(
-          center.dx + textR * math.sin(angle) - tp.width / 2,
-          center.dy - textR * math.cos(angle) - tp.height / 2,
+          center.dx + textR * math.sin(angle) - bw / 2,
+          center.dy - textR * math.cos(angle) - bh / 2,
         ),
       );
+      tp.dispose();
     }
 
     // ========== 地支（0.42R） ==========
@@ -554,13 +560,15 @@ class CompassPainter extends CustomPainter {
         textDirection: TextDirection.ltr,
         textAlign: TextAlign.center,
       )..layout();
+      final zw = tp.width, zh = tp.height;
       tp.paint(
         canvas,
         Offset(
-          center.dx + textR * math.sin(angle) - tp.width / 2,
-          center.dy - textR * math.cos(angle) - tp.height / 2,
+          center.dx + textR * math.sin(angle) - zw / 2,
+          center.dy - textR * math.cos(angle) - zh / 2,
         ),
       );
+      tp.dispose();
     }
 
     // ========== 天干（0.24R） ==========
@@ -580,13 +588,15 @@ class CompassPainter extends CustomPainter {
         textDirection: TextDirection.ltr,
         textAlign: TextAlign.center,
       )..layout();
+      final sw = tp.width, sh = tp.height;
       tp.paint(
         canvas,
         Offset(
-          center.dx + textR * math.sin(angle) - tp.width / 2,
-          center.dy - textR * math.cos(angle) - tp.height / 2,
+          center.dx + textR * math.sin(angle) - sw / 2,
+          center.dy - textR * math.cos(angle) - sh / 2,
         ),
       );
+      tp.dispose();
     }
 
     // ========== 中心太极（带金色外环） ==========
