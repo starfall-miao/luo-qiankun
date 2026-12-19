@@ -71,6 +71,11 @@ class AiSolveManager extends ChangeNotifier {
   final Map<int, AiSolveJob> _jobs = {};
   final Map<int, StreamSubscription<AiStreamPiece>> _subs = {};
   final Map<int, bool> _cancelRequested = {};
+  /// 挂起中的流式 completer 的结束句柄：cancel() 时先调用它，让 _run 能继续收尾
+  /// （否则取消订阅后流事件不再触发、completer 永不完成，任务永久挂起）
+  final Map<int, void Function()> _cancelHandles = {};
+  /// 不可重试标记（如 429 且未开启自动重试）：跳过重试与非流式回退
+  final Map<int, bool> _fatal = {};
   CaseProvider? _cases;
 
   /// 由 main 启动时注入，用于落盘
@@ -121,6 +126,9 @@ class AiSolveManager extends ChangeNotifier {
   void cancel(int caseId) {
     if (!(_jobs[caseId]?.running ?? false)) return;
     _cancelRequested[caseId] = true;
+    // 先结束挂起的 completer（让 _streamOnce 返回、_run 进入收尾分支），
+    // 再取消订阅，避免 await 永久阻塞导致任务与闭包泄漏
+    _cancelHandles.remove(caseId)?.call();
     _subs.remove(caseId)?.cancel();
     final job = _jobs[caseId];
     if (job != null) {
@@ -160,6 +168,11 @@ class AiSolveManager extends ChangeNotifier {
       }
       if (_cancelRequested[job.caseId] == true) {
         _finish(job, cancelled: true);
+        return;
+      }
+      if (_fatal[job.caseId] == true) {
+        // 不可重试错误（429 且关闭了自动重试）：直接结束，不再重试/回退
+        _finish(job, error: job.error ?? 'AI 请求失败');
         return;
       }
       if (attempt > maxRetry) break;
@@ -226,10 +239,10 @@ class AiSolveManager extends ChangeNotifier {
         job.error = e is AiStreamException ? e.message : '$e';
         final is429 = e is AiStreamException && e.statusCode == 429;
         if (is429 && !retryOn429) {
-          completer.complete(false);
-        } else {
-          completer.complete(false);
+          // 429 且用户关闭「自动重试」：标记不可重试，跳过后续重试与非流式回退
+          _fatal[job.caseId] = true;
         }
+        completer.complete(false);
       },
       onDone: () {
         if (completer.isCompleted) return;
@@ -238,8 +251,12 @@ class AiSolveManager extends ChangeNotifier {
       cancelOnError: true,
     );
     _subs[job.caseId] = sub;
+    _cancelHandles[job.caseId] = () {
+      if (!completer.isCompleted) completer.complete(false);
+    };
 
     final ok = await completer.future;
+    _cancelHandles.remove(job.caseId);
     // 取消订阅（防泄漏）
     final cur = _subs.remove(job.caseId);
     await cur?.cancel();
@@ -285,6 +302,8 @@ class AiSolveManager extends ChangeNotifier {
   void _finish(AiSolveJob job, {bool cancelled = false, String? error}) {
     job.running = false;
     job.error = error ?? job.error;
+    _cancelHandles.remove(job.caseId);
+    _fatal.remove(job.caseId);
     _subs.remove(job.caseId)?.cancel();
     if (!cancelled && job.content.trim().isNotEmpty) {
       _persist(job);

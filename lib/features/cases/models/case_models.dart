@@ -69,13 +69,24 @@ class AiMessage {
     if (thinking != null) 'thinking': thinking,
   };
 
-  factory AiMessage.fromJson(Map<String, dynamic> json) => AiMessage(
-    role: json['role'] as String,
-    content: json['content'] as String,
-    timestamp: DateTime.parse(json['timestamp'] as String),
-    isPlainText: json['isPlainText'] as bool? ?? false,
-    thinking: json['thinking'] as String?,
-  );
+  /// 字段缺省容错：旧数据可能缺 timestamp/role/content，不能让单条坏消息
+  /// 抛异常（上层按整批解析失败处理会静默清空整段对话历史）。
+  factory AiMessage.fromJson(Map<String, dynamic> json) {
+    final ts = json['timestamp'];
+    DateTime? parsedTs;
+    if (ts is String) {
+      parsedTs = DateTime.tryParse(ts);
+    } else if (ts is num) {
+      parsedTs = DateTime.fromMillisecondsSinceEpoch(ts.toInt());
+    }
+    return AiMessage(
+      role: json['role'] as String? ?? 'assistant',
+      content: json['content'] as String? ?? '',
+      timestamp: parsedTs ?? DateTime.now(),
+      isPlainText: json['isPlainText'] as bool? ?? false,
+      thinking: json['thinking'] as String?,
+    );
+  }
 }
 
 /// 卦例类型

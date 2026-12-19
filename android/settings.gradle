@@ -1,11 +1,23 @@
 pluginManagement {
     def flutterSdkPath = {
         def properties = new Properties()
-        file("local.properties").withInputStream { properties.load(it) }
+        // local.properties 由 flutter 工具以 UTF-8 写入；而 java.util.Properties
+        // 的 load(InputStream) 固定按 ISO-8859-1 解码，SDK 路径含非 ASCII 字符
+        // （例如中文目录名）时会被解码成乱码，导致下面的 includeBuild 报
+        // "Included build ... does not exist"。必须改用显式 UTF-8 Reader 读取。
+        file("local.properties").withReader('UTF-8') { properties.load(it) }
         def flutterSdkPath = properties.getProperty("flutter.sdk")
         assert flutterSdkPath != null, "flutter.sdk not set in local.properties"
         return flutterSdkPath
     }()
+
+    // 预置 flutterSdkPath 到 settings extraProperties：Flutter SDK 的
+    // flutter-plugin-loader 插件内部同样用 Latin-1 的 Properties.load(InputStream)
+    // 读 local.properties，但读取前会先检查该属性是否已存在；在此预置正确值
+    // 可以让它跳过那次读取（对纯 ASCII 路径无影响，两者行为一致）。
+    // （Groovy DSL 中 extraProperties 通过 .ext 访问；Kotlin DSL 的
+    //  settings.extraProperties 是 KGP 提供的扩展，Groovy 脚本不可用。）
+    settings.ext.flutterSdkPath = flutterSdkPath
 
     includeBuild("$flutterSdkPath/packages/flutter_tools/gradle")
 

@@ -259,10 +259,13 @@ class AiService {
             if (piece != null && piece.text.isNotEmpty) {
               yield piece;
             }
-          } else if (line.startsWith('event:') ||
+          } else if (line.startsWith(':') ||
+              line.startsWith('event:') ||
               line.startsWith('id:') ||
               line.startsWith('retry:')) {
-            // event:/id:/retry: 等其它 SSE 字段忽略
+            // SSE 注释行（以 ':' 开头，如 OpenRouter 的「: OPENROUTER PROCESSING」
+            // 保活注释）以及 event:/id:/retry: 等其它字段一律忽略——否则首个
+            // data: 行之前到达的保活注释会被当成正文拼进回复开头
           } else if (!sawSseData && line.trim().isNotEmpty) {
             // 非 SSE 纯文本响应：直接累积为文本
             final piece = _extractStreamPiece(line.trim());
@@ -287,7 +290,9 @@ class AiService {
               yield piece;
             }
           }
-        } else if (!sawSseData && line.trim().isNotEmpty) {
+        } else if (!sawSseData &&
+            line.trim().isNotEmpty &&
+            !line.trim().startsWith(':')) {
           final piece = _extractStreamPiece(line.trim());
           if (piece != null && piece.text.isNotEmpty) {
             yield piece;

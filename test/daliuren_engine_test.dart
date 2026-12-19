@@ -82,7 +82,9 @@ void main() {
           expect(gongIdx, greaterThanOrEqualTo(0));
           expect(r.guiRenGong, _zhi[gongIdx]);
           expect(r.tianJiang[gongIdx], '贵人', reason: '贵人宫应临贵人');
-          final expectShun = gongIdx % 2 == 0;
+          // 通行法：贵人临地盘卯辰巳午未申（索引 3~8，阳/昼六宫）顺布，
+          // 临酉戌亥子丑寅（阴/夜六宫）逆布
+          final expectShun = gongIdx >= 3 && gongIdx <= 8;
           expect(r.shunBu, expectShun);
           for (var i = 0; i < 12; i++) {
             final k = expectShun
@@ -129,7 +131,14 @@ void main() {
                     isYangGan(g) ? r.siKeShang[0] : r.siKeShang[2];
                 expect(r.chuChuan, expectChu,
                     reason: '伏吟：阳日取干上神、阴日取支上神');
-                expect(r.zhongChuan, _xingOf(r.chuChuan));
+                // 伏吟歌：初传自刑（辰午酉亥）时中传取颠倒日辰
+                // （阳日支上神、阴日干上神）；否则中传取初传之刑。
+                const ziXingZhi = {'辰', '午', '酉', '亥'};
+                final expectZhong = ziXingZhi.contains(r.chuChuan)
+                    ? (isYangGan(g) ? r.siKeShang[2] : r.siKeShang[0])
+                    : _xingOf(r.chuChuan);
+                expect(r.zhongChuan, expectZhong,
+                    reason: '伏吟中传：初传自刑取颠倒日辰，否则取刑');
                 expect(r.moChuan, _xingOf(r.zhongChuan));
               } else if (isFanYin) {
                 expect(r.zhongChuan, r.siKeShang[2], reason: '返吟中传取支上神');

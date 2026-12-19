@@ -13,6 +13,7 @@ import '../../calendar/views/calendar_picker_dialog.dart';
 import '../../cases/providers/case_provider.dart';
 import '../../cases/models/case_models.dart';
 import '../engines/xiaoliuren_engine.dart';
+import '../../../core/utils/dialog_utils.dart';
 
 /// 小六壬排盘页
 class XiaoLiuRenPage extends StatefulWidget {
@@ -163,7 +164,8 @@ class _XiaoLiuRenPageState extends State<XiaoLiuRenPage> {
           ),
         ],
       ),
-    );
+    ).whenComplete(() => disposeDialogControllersLater(
+        [titleCtrl, notesCtrl, askObjectCtrl, askEventCtrl]));
   }
 
   /// 保存结果图片
@@ -517,7 +519,12 @@ class _XiaoLiuRenPageState extends State<XiaoLiuRenPage> {
   /// 六掌诀环形图（当前落位高亮，标注月/日/时落点）
   Widget _palmRing(XiaoLiuRenResult r, Color p, Color t, Color bg, Color b) {
     final resultIdx = r.resultPos;
-    final marks = {r.monthPos: '月', r.dayPos: '日', r.resultPos: '终'};
+    // 用 List 收集：月/日/时同落一宫时不能互相覆盖（Map 同键后者覆盖前者，
+    // 逢六的日子「月」标签会被「日」吃掉）
+    final marks = <int, List<String>>{};
+    marks.putIfAbsent(r.monthPos, () => []).add('月');
+    marks.putIfAbsent(r.dayPos, () => []).add('日');
+    marks.putIfAbsent(r.resultPos, () => []).add('终');
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text('六掌诀位置', style: TextStyle(fontSize: 11, color: t.withAlpha(130))),
       const SizedBox(height: 6),
@@ -544,7 +551,7 @@ class _XiaoLiuRenPageState extends State<XiaoLiuRenPage> {
                         fontWeight: isResult ? FontWeight.bold : FontWeight.normal,
                         color: isResult ? color : t.withAlpha(170))),
                 if (marks.containsKey(i))
-                  Text(marks[i]!,
+                  Text(marks[i]!.join('/'),
                       style: TextStyle(
                           fontSize: 9, fontWeight: FontWeight.bold, color: p)),
               ]),

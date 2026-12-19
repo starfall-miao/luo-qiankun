@@ -244,22 +244,32 @@ void main() {
   });
 
   group('大运（顺逆与起运）', () {
-    /// 检查大运干支是否自月柱起顺/逆连续排列
+    /// 检查大运干支是否自月柱下一/上一干支起顺/逆连续排列
+    /// （第一步大运不是月柱本身：顺排取月柱下一干支、逆排取上一干支）
     void expectDirection(BaziResult r, {required bool forward}) {
       final monthGanIdx = _gan.indexOf(r.monthZhu.tianGan);
       final monthZhiIdx = _zhi.indexOf(r.monthZhu.diZhi);
       for (var i = 0; i < r.daYun.length; i++) {
         final d = r.daYun[i];
+        final step = i + 1;
         final gi = forward
-            ? (monthGanIdx + i) % 10
-            : ((monthGanIdx - i) % 10 + 10) % 10;
+            ? (monthGanIdx + step) % 10
+            : ((monthGanIdx - step) % 10 + 10) % 10;
         final zi = forward
-            ? (monthZhiIdx + i) % 12
-            : ((monthZhiIdx - i) % 12 + 12) % 12;
+            ? (monthZhiIdx + step) % 12
+            : ((monthZhiIdx - step) % 12 + 12) % 12;
         expect(d.ganZhi, '${_gan[gi]}${_zhi[zi]}',
             reason: '第${i + 1}步大运应为 ${_gan[gi]}${_zhi[zi]}，实际 ${d.ganZhi}');
       }
     }
+
+    test('第一步大运不是月柱本身（顺排取下一干支）', () {
+      final r = BaiZiEngine.calc(
+          birth: DateTime(2024, 6, 15, 12), isMale: true, hourIndex: 6);
+      final monthGZ = '${r.monthZhu.tianGan}${r.monthZhu.diZhi}';
+      expect(r.daYun.first.ganZhi, isNot(equals(monthGZ)),
+          reason: '第一步大运不应等于月柱 $monthGZ');
+    });
 
     test('阳年男顺排、阳年女逆排、阴年男逆排、阴年女顺排', () {
       // 2024 甲辰年（阳年）

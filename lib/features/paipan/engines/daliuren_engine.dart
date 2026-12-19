@@ -492,7 +492,10 @@ class DaLiuRenEngine {
         break;
       }
     }
-    final shunBu = gong % 2 == 0; // 子丑寅卯辰巳为阳位（偶索引）顺布
+    // 通行法（《大六壬指南》天将行法）：贵人临地盘卯辰巳午未申（阳/昼六宫，
+    // 与昼夜贵人「卯至申为昼」同界）顺布，临酉戌亥子丑寅（阴/夜六宫）逆布。
+    // 注意不是按地支阴阳（子寅辰午申戌）分——那是另一种误传口径。
+    final shunBu = gong >= 3 && gong <= 8; // 卯..申（索引 3~8）为阳位顺布
     final tianJiang = List.generate(12, (i) {
       final k = shunBu ? (i - gong + 12) % 12 : (gong - i + 12) % 12;
       return _tiJiangOrd[k];
@@ -566,13 +569,21 @@ class DaLiuRenEngine {
         List.generate(12, (i) => tianPan[i] == daliurenZhi[i]).every((e) => e);
     if (isFuYin) {
       final chu = ganYang ? keShang[0] : keShang[2];
-      final zhong = _xing(chu);
+      // 伏吟歌：「迤逦刑之作中末……若也自刑为发用，次传颠倒日辰并；
+      // 次传更复自刑者，冲取末传不论刑」——初传自刑（辰午酉亥）时，
+      // 中传取颠倒日辰（阳日取支上神、阴日取干上神）；仅当中传再自刑时
+      // 才取冲为末传（_xing 对自刑返回冲）。
+      const ziXingZhi = {'辰', '午', '酉', '亥'};
+      final zhong = ziXingZhi.contains(chu)
+          ? (ganYang ? keShang[2] : keShang[0])
+          : _xing(chu);
       final mo = _xing(zhong);
-      return _ChuanFa('伏吟法', chu, zhong, mo,
+      return _ChuanFa(
+          '伏吟法', chu, zhong, mo,
           '伏吟（天地盘重合）：${ganYang ? '阳日取干上神' : '阴日取支上神'}为初传，'
-          '中传取初传之刑，末传取中传之刑（自刑者取冲）',
+          '中传${ziXingZhi.contains(chu) ? '因初传自刑取颠倒日辰' : '取初传之刑'}，'
+          '末传取中传之刑（中传自刑者取冲）',
           '伏吟');
-
     }
 
     // ── 返吟：天盘与地盘全冲 ──
@@ -588,7 +599,7 @@ class DaLiuRenEngine {
         }
       }
       if (zei.isNotEmpty || keList.isNotEmpty) {
-        final pick = _biYong(zei.isNotEmpty ? zei : keList, keShang, ganYang);
+        final pick = _biYong(zei.isNotEmpty ? zei : keList, keShang, keXia, ganYang);
         final chu = keShang[pick.index];
         return _ChuanFa(
           '返吟法（${zei.isNotEmpty ? '贼' : '克'}）',
@@ -620,7 +631,7 @@ class DaLiuRenEngine {
           keTi: '重审');
     }
     if (zei.length > 1) {
-      final pick = _biYong(zei, keShang, ganYang);
+      final pick = _biYong(zei, keShang, keXia, ganYang);
       return normal(keShang[pick.index],
           pick.fa == '比用' ? '比用法（贼）' : '涉害法（贼）',
           keTi: pick.fa == '比用' ? '知一' : '涉害');
@@ -631,7 +642,7 @@ class DaLiuRenEngine {
           keTi: '元首');
     }
     if (keList.length > 1) {
-      final pick = _biYong(keList, keShang, ganYang);
+      final pick = _biYong(keList, keShang, keXia, ganYang);
       return normal(keShang[pick.index],
           pick.fa == '比用' ? '比用法（克）' : '涉害法（克）',
           keTi: pick.fa == '比用' ? '知一' : '涉害');
@@ -647,7 +658,7 @@ class DaLiuRenEngine {
     if (yaoZei.isNotEmpty) {
       final pick = yaoZei.length == 1
           ? _Pick(yaoZei.first, '')
-          : _biYong(yaoZei, keShang, ganYang);
+          : _biYong(yaoZei, keShang, keXia, ganYang);
       return normal(keShang[pick.index],
           yaoZei.length == 1 || pick.fa == '比用' ? '遥克法（神克日）' : '遥克法（神克日·涉害）',
           keTi: '遥克');
@@ -655,7 +666,7 @@ class DaLiuRenEngine {
     if (yaoKe.isNotEmpty) {
       final pick = yaoKe.length == 1
           ? _Pick(yaoKe.first, '')
-          : _biYong(yaoKe, keShang, ganYang);
+          : _biYong(yaoKe, keShang, keXia, ganYang);
       return normal(keShang[pick.index], '遥克法（日克神）', keTi: '遥克');
     }
 
@@ -692,16 +703,59 @@ class DaLiuRenEngine {
         '昴星');
   }
 
-  /// 比用/涉害：多个候选课时取与日干同阴阳者；仍多个则取涉害深者
-  static _Pick _biYong(List<int> cands, List<String> keShang, bool ganYang) {
+  /// 涉害深浅：从上神所临地盘宫（即下神位）顺行数至本家（含本家），
+  /// 统计途中地盘之支克上神者的个数；多者为深（涉害深者为用）。
+  static int _sheHaiDepth(String shangShen, String xiaShen) {
+    final start = _z(xiaShen);
+    final home = _z(shangShen);
+    final wx = _zhiWx[shangShen];
+    if (start < 0 || home < 0 || wx == null) return 0;
+    var depth = 0;
+    var pos = start;
+    while (true) {
+      final diWx = _zhiWx[daliurenZhi[pos]];
+      if (diWx != null && _ke[diWx] == wx) depth++;
+      if (pos == home) break;
+      pos = (pos + 1) % 12;
+    }
+    return depth;
+  }
+
+  /// 比用/涉害：多个候选课时先取与日干同阴阳者（比用）；仍多个则取涉害深者，
+  /// 复等取临地盘四孟（寅申巳亥）者，再等阳日取干上神、阴日取支上神。
+  static _Pick _biYong(
+      List<int> cands, List<String> keShang, List<String> keXia, bool ganYang) {
     final bi = cands.where((i) {
       final idx = daliurenZhi.indexOf(keShang[i]);
       return (idx % 2 == 0) == ganYang; // 地支偶索引为阳
     }).toList();
     if (bi.length == 1) return _Pick(bi.first, '比用');
-    // 涉害：取涉害深者（此处以"上神在地盘本位与所临位之间受克次数"近似）
     final pool = bi.isEmpty ? cands : bi;
-    return _Pick(pool.first, pool.length == 1 && bi.isNotEmpty ? '比用' : '涉害');
+    if (pool.length == 1) return _Pick(pool.first, '比用');
+    // 涉害：取涉害最深者
+    var bestDepth = -1;
+    final tied = <int>[];
+    for (final i in pool) {
+      final d = _sheHaiDepth(keShang[i], keXia[i]);
+      if (d > bestDepth) {
+        bestDepth = d;
+        tied
+          ..clear()
+          ..add(i);
+      } else if (d == bestDepth) {
+        tied.add(i);
+      }
+    }
+    if (tied.length == 1) return _Pick(tied.first, '涉害');
+    // 复等：取临地盘四孟位（寅申巳亥）者
+    const siMeng = {2, 8, 5, 11};
+    final meng =
+        tied.where((i) => siMeng.contains(_z(keXia[i]))).toList();
+    final finalPool = meng.isNotEmpty ? meng : tied;
+    if (finalPool.length == 1) return _Pick(finalPool.first, '涉害');
+    // 再等：阳日取干上神（一课），阴日取支上神（三课）
+    final prefer = ganYang ? 0 : 2;
+    return _Pick(finalPool.contains(prefer) ? prefer : finalPool.first, '涉害');
   }
 
   /// 三刑：用于伏吟传法（自刑者取冲）

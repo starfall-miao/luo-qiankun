@@ -231,16 +231,27 @@ class MeihuaEngine {
     // 互卦取本卦二、三、四爻为下卦，三、四、五爻为上卦
     final lowerHu = benYao.sublist(1, 4); // 二、三、四爻
     final upperHu = benYao.sublist(2, 5); // 三、四、五爻
-    final allHu = [...lowerHu, ...upperHu];
 
     final lowerMask = _yaoMask(lowerHu);
     final upperMask = _yaoMask(upperHu);
     final huName = _guaMap[upperMask]![lowerMask];
 
+    // 互卦爻须重建为独立爻：position 重排为初~上、且不带本卦的动爻标记。
+    // 直接复用本卦 YaoModel 实例会让互卦显示假「动爻」（动爻在三/四爻时
+    // 同一实例还进入互卦两次），且点按详解会显示本卦爻位。
+    final huYao = List.generate(6, (i) {
+      final src = i < 3 ? lowerHu[i] : upperHu[i - 3];
+      return YaoModel(
+        yinYang: src.yinYang,
+        position: YaoPosition.values[i],
+        isMoving: false,
+      );
+    });
+
     return GuaModel(
       name: huName,
       gong: gong,
-      yaos: allHu,
+      yaos: huYao,
       shiYaoIndex: 0,
       yingYaoIndex: 3,
     );

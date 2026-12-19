@@ -399,11 +399,16 @@ class SettingsProvider extends ChangeNotifier {
     if (customIndex < 0 || customIndex >= _customProviders.length) return;
     _customProviders[customIndex] = updated;
     _persistCustomProviders();
-    // 若是当前选中的提供商，同步当前字段
+    // 若是当前选中的提供商，同步当前字段并持久化
+    // （否则重启后 init() 从 ai_endpoint/ai_apiKey/ai_model 读回旧值，
+    //  与更新后的自定义提供商不一致）
     if (_aiPresetIndex == index) {
       _aiEndpoint = updated.endpoint;
       _aiApiKey = updated.apiKey;
       _aiModel = updated.model;
+      _prefs?.setString('ai_endpoint', _aiEndpoint);
+      _prefs?.setString('ai_apiKey', _aiApiKey);
+      _prefs?.setString('ai_model', _aiModel);
     }
     notifyListeners();
     Logger.instance.info('AI提供商已更新', updated.name);

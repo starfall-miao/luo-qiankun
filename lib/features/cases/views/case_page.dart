@@ -13,6 +13,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../../core/utils/logger.dart';
+import '../../../core/utils/dialog_utils.dart';
 import '../../../core/services/ai_service.dart';
 import '../../../core/services/ai_solve_manager.dart';
 import '../../../shared/widgets/gua_screenshot_template.dart';
@@ -217,7 +218,10 @@ class _CasePageState extends State<CasePage> {
                     style: TextStyle(fontSize: 12, color: t.withAlpha(160))),
               ],
               const SizedBox(height: 8),
-              Row(
+              // 标签数量无上限：用 Wrap 换行，避免在窄屏上 RenderFlex 溢出
+              Wrap(
+                spacing: 0,
+                runSpacing: 4,
                 children: [
                   _chip(theme, methodToCN(c.method)),
                   if (c.tags.isNotEmpty)
@@ -257,29 +261,28 @@ class _CasePageState extends State<CasePage> {
 
   void _showSearch(BuildContext context) {
     final provider = context.read<CaseProvider>();
+    // controller 建在 builder 外：builder 每次重入都新建 controller 会泄漏
+    final ctrl = TextEditingController(text: provider.searchQuery);
     showDialog(
       context: context,
-      builder: (ctx) {
-        final ctrl = TextEditingController(text: provider.searchQuery);
-        return AlertDialog(
-          title: const Text('搜索卦例'),
-          content: TextField(
-            controller: ctrl,
-            autofocus: true,
-            decoration: const InputDecoration(hintText: '标题/卦名/备注/标签', prefixIcon: Icon(Icons.search)),
-            onChanged: (v) => provider.setSearchQuery(v),
-          ),
-          actions: [
-            TextButton(onPressed: () {
-              ctrl.clear();
-              provider.setSearchQuery('');
-              Navigator.pop(ctx);
-            }, child: const Text('清除')),
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('关闭')),
-          ],
-        );
-      },
-    );
+      builder: (ctx) => AlertDialog(
+        title: const Text('搜索卦例'),
+        content: TextField(
+          controller: ctrl,
+          autofocus: true,
+          decoration: const InputDecoration(hintText: '标题/卦名/备注/标签', prefixIcon: Icon(Icons.search)),
+          onChanged: (v) => provider.setSearchQuery(v),
+        ),
+        actions: [
+          TextButton(onPressed: () {
+            ctrl.clear();
+            provider.setSearchQuery('');
+            Navigator.pop(ctx);
+          }, child: const Text('清除')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('关闭')),
+        ],
+      ),
+    ).whenComplete(() => disposeDialogControllersLater([ctrl]));
   }
 
   /// 导出卦例（全部 → JSON → 剪贴板）
@@ -357,7 +360,12 @@ class _CasePageState extends State<CasePage> {
       if (uri.scheme == 'file') {
         try {
           await File(uri.toFilePath()).writeAsString(jsonStr);
-        } catch (_) {
+        } catch (e) {
+          // 桌面端 picker 不写文件，这次写入是唯一落盘途径：失败必须报错，
+          // 不能吞掉后仍提示「导出成功」（会造成数据静默丢失）。
+          if (Platform.isWindows || Platform.isMacOS || Platform.isLinux) {
+            rethrow;
+          }
           // 移动端已由 picker 写入，重复写入失败（如只读位置）时忽略
         }
       }
@@ -535,7 +543,7 @@ class _CasePageState extends State<CasePage> {
           }, child: const Text('导入')),
         ],
       ),
-    );
+    ).whenComplete(() => disposeDialogControllersLater([ctrl]));
   }
 
     /// 解析小六壬/大六壬等自定义排盘 JSON，返回文本摘要（失败返回 null）
@@ -672,7 +680,10 @@ class _CasePageState extends State<CasePage> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
       builder: (ctx) => StatefulBuilder(
-        builder: (_, setSheetState) => DraggableScrollableSheet(
+        builder: (_, setSheetState) => Padding(
+          // 弹窗内含 AI 追问输入框：跟随键盘上浮，避免输入框被软键盘遮挡
+          padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
+          child: DraggableScrollableSheet(
           controller: sheetCtrl,
           initialChildSize: 0.6,
           maxChildSize: 1.0,
@@ -693,17 +704,38 @@ class _CasePageState extends State<CasePage> {
                 ),
                 IconButton(
                   icon: const Icon(Icons.delete_outline, size: 20),
-                  onPressed: () {
+                  onPressed: () async {
+                    // 删除不可撤销：先确认，避免误触一次性丢整条卦例与 AI 对话
+                    final confirmed = await showDialog<bool>(
+                      context: ctx,
+                      builder: (dctx) => AlertDialog(
+                        title: const Text('删除卦例'),
+                        content: Text('确定删除「${c.title}」？此操作不可撤销。'),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(dctx, false),
+                            child: const Text('取消'),
+                          ),
+                          FilledButton(
+                            style: FilledButton.styleFrom(
+                                backgroundColor: Colors.red.shade400),
+                            onPressed: () => Navigator.pop(dctx, true),
+                            child: const Text('删除'),
+                          ),
+                        ],
+                      ),
+                    );
+                    if (confirmed != true) return;
                     // 导入的旧数据可能缺 id（fromMap 允许 null）：直接 `c.id!`
                     // 会抛空断言崩溃；无 id 时按对象引用仅从界面移除。
                     final id = c.id;
                     if (id == null) {
                       context.read<CaseProvider>().removeCaseWithoutId(c);
-                      Navigator.pop(ctx);
+                      if (ctx.mounted) Navigator.pop(ctx);
                       return;
                     }
                     context.read<CaseProvider>().deleteCase(id);
-                    Navigator.pop(ctx);
+                    if (ctx.mounted) Navigator.pop(ctx);
                   },
                 ),
                 IconButton(
@@ -993,6 +1025,7 @@ class _CasePageState extends State<CasePage> {
           ),
         ),
         ),
+        ), // Padding
       ),
     ).whenComplete(sheetCtrl.dispose);
   }
@@ -1753,7 +1786,10 @@ class _CasePageState extends State<CasePage> {
                     onPressed: () {
                       final updated = c.copyWith(
                         title: titleCtl.text.trim().isEmpty ? c.title : titleCtl.text.trim(),
-                        notes: notesCtl.text.trim().isEmpty ? null : notesCtl.text.trim(),
+                        // 注意不能传 null 表示「清空」：copyWith 对可空字段用
+                        // `notes ?? this.notes`，null 会被当成「未修改」丢弃。
+                        // 与 duanYu 一致改为传空串，展示侧按 isNotEmpty 判断。
+                        notes: notesCtl.text.trim(),
                         tags: tags,
                       );
                       provider.updateCase(updated);
@@ -1768,7 +1804,8 @@ class _CasePageState extends State<CasePage> {
           );
         });
       },
-    );
+    ).whenComplete(
+        () => disposeDialogControllersLater([titleCtl, notesCtl, tagCtl]));
   }
 
   /// 构建统计摘要卡片
@@ -1918,7 +1955,9 @@ class _ManualDuanYuEditorState extends State<_ManualDuanYuEditor> {
   void _save() async {
     setState(() => _saving = true);
     final updated = widget.caseModel.copyWith(duanYu: _ctrl.text);
-    await context.read<CaseProvider>().updateCase(updated);
+    final provider = context.read<CaseProvider>();
+    await provider.updateCase(updated);
+    if (!mounted) return; // 保存期间关闭弹窗：不要再对已销毁的 State setState
     setState(() => _saving = false);
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -2051,6 +2090,7 @@ class _AiChatSectionState extends State<_AiChatSection> {
     final job = _solver.jobOf(widget.caseModel.id);
     if (job == null) return;
     if (job.running) {
+      if (_cancelRequested) return; // 用户已停止：不再复活流式态
       setState(() {
         _loading = false;
         _streaming = true;
@@ -2066,16 +2106,36 @@ class _AiChatSectionState extends State<_AiChatSection> {
             _extractAiResult(job.content), thinking: job.thinking);
       }
     } else {
-      // 结束：从 provider 同步最终消息并复位
+      // 结束：从 provider 读取**最新**消息再复位。
+      // 不能用 widget.caseModel.aiMessages——那是打开弹窗那一刻的冻结快照，
+      // 后台任务刚落盘的回复不在其中；用它重置会让回复从界面上消失，
+      // 且随后点「开始解卦」/发追问会用过期列表整体覆盖 provider，
+      // 把刚落盘的内容永久删掉。
+      var latest = _localMessages;
+      final id = widget.caseModel.id;
+      if (id != null) {
+        try {
+          final rows = context
+              .read<CaseProvider>()
+              .allCases
+              .where((c) => c.id == id)
+              .toList();
+          if (rows.isNotEmpty) {
+            latest = List.from(rows.first.aiMessages);
+          }
+        } catch (_) {
+          // provider 不可用（如已卸载）时退回本地列表
+        }
+      }
       setState(() {
         _streaming = false;
         _loading = false;
         _streamingMsg = null;
         _thinking = '';
         _retryNote = '';
-        _localMessages = List.from(widget.caseModel.aiMessages);
+        _localMessages = latest;
       });
-      _solver.clearFinished(widget.caseModel.id ?? -1);
+      _solver.clearFinished(id ?? -1);
     }
   }
 
@@ -3223,6 +3283,12 @@ class _AiChatSectionState extends State<_AiChatSection> {
   void _cancelAiRequest() {
     if (!mounted) return;
     _cancelRequested = true;
+    // 若当前显示的是「后台任务接管」（_streamSub == null 但 job 在跑），
+    // 必须同时停止管理器里的任务，否则界面复位后流照常跑完并落盘
+    final jobId = widget.caseModel.id;
+    if (jobId != null && _solver.isSolving(jobId)) {
+      _solver.cancel(jobId);
+    }
     // 取消流式订阅
     final sub = _streamSub;
     _streamSub = null;
@@ -3478,8 +3544,10 @@ class _AiChatSectionState extends State<_AiChatSection> {
   /// 捕获 RepaintBoundary 并保存 PNG
   Future<void> _captureAndSaveChat(GlobalKey key) async {
     try {
+      // 截图源可能尚未挂载（或已随弹窗关闭卸载）：空上下文不得强制解包
       final boundary =
-          key.currentContext!.findRenderObject() as RenderRepaintBoundary;
+          key.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+      if (boundary == null) return;
       final image = await boundary.toImage(pixelRatio: 3.0);
       final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
       if (byteData == null) return;

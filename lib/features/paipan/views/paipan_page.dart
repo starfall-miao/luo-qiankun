@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 
 import '../../../core/theme/theme_provider.dart';
 import '../../../core/utils/logger.dart';
+import '../../../core/utils/dialog_utils.dart';
 import '../../../shared/widgets/gua_screenshot_template.dart';
 import '../../../shared/widgets/save_image_dialog.dart';
 import '../../calendar/views/calendar_picker_dialog.dart';
@@ -547,15 +548,16 @@ class _PaipanPageState extends State<PaipanPage> with SingleTickerProviderStateM
         // 数字起卦：两数定上下卦 + 动爻（1-6）
         final a = int.tryParse(_numACtrl.text.trim());
         final b = int.tryParse(_numBCtrl.text.trim());
-        final cText = _numCCtrl.text.trim();
-        if (a == null || b == null || cText.isEmpty) {
+        // 动爻同样要走 tryParse + 范围校验：原来只判空后直接 int.parse，
+        // 输入「3.5」「六」会抛 FormatException 被外层 catch 吞掉 → 界面无提示
+        final c = int.tryParse(_numCCtrl.text.trim());
+        if (a == null || b == null || c == null || c < 1 || c > 6) {
           setState(() => _isLoading = false);
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('请输入三个有效数字（动爻 1-6）'), duration: Duration(seconds: 2)),
           );
           return;
         }
-        final c = int.parse(cText);
         r = LiuYaoEngine.byNumbers(a, b, c,
             school: _liuyaoSchool, wanZiShi: wanZiShi);
       } else {
@@ -845,12 +847,24 @@ class _PaipanPageState extends State<PaipanPage> with SingleTickerProviderStateM
           return;
         }
         setState(() => _emptyInputWarn = false);
-        final upper = (int.tryParse(aText) ?? 8).clamp(1, 8) - 1; // 1乾~8坤 → 0-7
-        final lower = (int.tryParse(bText) ?? 8).clamp(1, 8) - 1;
+        // 与六爻/三数起卦保持一致：判空 + 报错返回，不用 ?? 静默兜底
+        // （兜底会让 "abc" 之类输入恒排坤为地）
+        final a = int.tryParse(aText);
+        final b = int.tryParse(bText);
         final cText = _numCCtrl.text.trim();
-        final rawC = cText.isEmpty
-            ? (int.tryParse(aText) ?? 1)
-            : (int.tryParse(cText) ?? 1);
+        final c = cText.isEmpty ? null : int.tryParse(cText);
+        if (a == null || b == null || (cText.isNotEmpty && c == null)) {
+          setState(() => _isLoading = false);
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+                content: Text('请输入有效数字（上卦/下卦 1-8，动爻 1-6）'),
+                duration: Duration(seconds: 2)),
+          );
+          return;
+        }
+        final upper = a.clamp(1, 8) - 1; // 1乾~8坤 → 0-7
+        final lower = b.clamp(1, 8) - 1;
+        final rawC = c ?? a; // 动爻省略时取上卦数
         final moving = (rawC % 6) == 0 ? 5 : (rawC % 6) - 1; // 余0→上爻
         Future.delayed(const Duration(milliseconds: 300), () {
           if (!mounted) return;
@@ -1093,7 +1107,8 @@ class _PaipanPageState extends State<PaipanPage> with SingleTickerProviderStateM
           ),
         ],
       ),
-    );
+    ).whenComplete(() => disposeDialogControllersLater(
+        [titleCtrl, notesCtrl, askObjectCtrl, askEventCtrl]));
   }
 
   void _shareResult(BuildContext ctx, PaipanResult result) {
@@ -1729,9 +1744,12 @@ class _BaziPageState extends State<BaziPage> {
               children: [
                 _buildInputCard(p, t, b, isDark, bp),
                 const SizedBox(height: 12),
-                Expanded(
-                  child: _baziResultSection(context, bp.result!, p, t, b, c, isDark),
-                ),
+                // 内部 _baziResultSection 已是 SingleChildScrollView，靠外层
+                // 页面滚动即可；此处不能套 Expanded：BaziPage 位于
+                // SingleChildScrollView 的无界高度中，Column+Expanded 会触发
+                // "non-zero flex but incoming height constraints are unbounded"
+                // 布局异常（debug/profile 下红屏）。
+                _baziResultSection(context, bp.result!, p, t, b, c, isDark),
               ],
             )
           )
@@ -2040,7 +2058,10 @@ class _BaziPageState extends State<BaziPage> {
       r.yearZhu.diZhiCN, r.monthZhu.diZhiCN, r.dayZhu.diZhiCN, r.hourZhu.diZhiCN
     ];
     final labels = ['年', '月', '日', '时'];
-    const chongMap = {'子':'午','丑':'未','寅':'申','卯':'酉','辰':'戌','巳':'亥'};
+    // 相冲须双向判断：a 恒取靠前柱支，单向表会漏掉一半冲局
+    // （如年支午、月支子这类反向顺序）
+    const chongMap = {'子':'午','丑':'未','寅':'申','卯':'酉','辰':'戌','巳':'亥',
+      '午':'子','未':'丑','申':'寅','酉':'卯','戌':'辰','亥':'巳'};
     const heMap = {'子':'丑','寅':'亥','卯':'戌','辰':'酉','巳':'申','午':'未','丑':'子','亥':'寅','戌':'卯','酉':'辰','申':'巳','未':'午'};
     const haiMap = {'子':'未','丑':'午','寅':'巳','卯':'辰','申':'亥','酉':'戌','未':'子','午':'丑','巳':'寅','辰':'卯','亥':'申','戌':'酉'};
     const sanHeGroups = {'申子辰':'水局','亥卯未':'木局','寅午戌':'火局','巳酉丑':'金局'};
@@ -2706,7 +2727,8 @@ class _BaziPageState extends State<BaziPage> {
           ),
         ],
       ),
-    );
+    ).whenComplete(() => disposeDialogControllersLater(
+        [titleCtrl, notesCtrl, askObjectCtrl, askEventCtrl]));
   }
 
   /// 分享/复制结果

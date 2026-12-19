@@ -80,12 +80,14 @@ List<DaYun> _calcDaYun(
   final baseGanIdx = _tianGanCN.indexOf(monthGan);
   final baseZhiIdx = _diZhiCN.indexOf(monthZhi);
 
-  for (var i = 0; i < 8; i++) {
-    final ganIdx = shunNi ? (baseGanIdx + i) % 10 : (baseGanIdx - i + 10) % 10;
-    final zhiIdx = shunNi ? (baseZhiIdx + i) % 12 : (baseZhiIdx - i + 12) % 12;
+  for (var i = 1; i <= 8; i++) {
+    // 大运以月柱为基点顺/逆推：第一步大运是月柱的下一干支（顺排）/
+    // 上一干支（逆排），月柱本身永不是大运。
+    final ganIdx = shunNi ? (baseGanIdx + i) % 10 : (baseGanIdx - i + 20) % 10;
+    final zhiIdx = shunNi ? (baseZhiIdx + i) % 12 : (baseZhiIdx - i + 24) % 12;
     final gan = _tianGanCN[ganIdx];
     final zhi = _diZhiCN[zhiIdx];
-    final startAge = qiYunAge + i * 10;
+    final startAge = qiYunAge + (i - 1) * 10;
     // 大运纳音（六十甲子纳音）
     final naYin = getNaYin(ganIdx, zhiIdx)?.naYin;
     result.add(DaYun(

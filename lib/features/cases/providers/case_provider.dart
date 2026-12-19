@@ -70,8 +70,9 @@ class CaseProvider extends ChangeNotifier {
           }
           final migrated = <CaseModel>[];
           var skipped = 0;
-          // 逐条解析 + 逐条入库：任一坏条目只跳过自身，不再让整批迁移失败
-          // （旧实现整批 map + 无 try/catch，一条脏数据会导致每次启动都迁移失败）
+          // 逐条解析（任一坏条目只跳过自身），但入库包在单个事务里：
+          // 迁移途中进程被杀会整体回滚，下次启动重试，不会出现
+          // "库里已有部分行 → 跳过迁移 → 剩余旧数据永久滞留"。
           var nextId = DateTime.now().millisecondsSinceEpoch;
           for (final e in raw) {
             try {
@@ -81,13 +82,16 @@ class CaseProvider extends ChangeNotifier {
               }
               final c = CaseModel.fromMap(e);
               // 补主键：保证迁移后内存与数据库主键一致，更新/删除可用
-              final withId = c.id == null ? c.copyWith(id: nextId++) : c;
-              await _insertRow(withId);
-              migrated.add(withId);
+              migrated.add(c.id == null ? c.copyWith(id: nextId++) : c);
             } catch (_) {
               skipped++;
             }
           }
+          await _db!.transaction(() async {
+            for (final c in migrated) {
+              await _insertRow(c);
+            }
+          });
           _cases = migrated;
           await prefs.remove(_legacyKey);
           await prefs.setBool(_migratedKey, true);
@@ -138,11 +142,20 @@ class CaseProvider extends ChangeNotifier {
       }
     }
 
+    // 逐条解析：单条坏消息只跳过该条，不把整段对话历史清空
+    // （整批 catch 会让一条旧格式数据静默抹掉全部 AI 对话）
     List<AiMessage> parseMessages(Object? s) {
       try {
-        return (jsonDecode(s as String) as List)
-            .map((e) => AiMessage.fromJson(e as Map<String, dynamic>))
-            .toList();
+        final list = jsonDecode(s as String) as List;
+        final out = <AiMessage>[];
+        for (final e in list) {
+          try {
+            out.add(AiMessage.fromJson(e as Map<String, dynamic>));
+          } catch (_) {
+            // 跳过无法解析的单条消息
+          }
+        }
+        return out;
       } catch (_) {
         return [];
       }
@@ -181,6 +194,18 @@ class CaseProvider extends ChangeNotifier {
     );
   }
 
+  /// 生成不与现有条目冲突的本地主键。
+  /// 毫秒时间戳在批量导入/连续保存时会撞车（同一毫秒内多次调用），
+  /// 撞主键会导致 INSERT 失败或两条记录共用 id（更新/删除互相波及）。
+  int _generateId() {
+    var id = DateTime.now().millisecondsSinceEpoch;
+    final existing = {for (final c in _cases) if (c.id != null) c.id!};
+    while (existing.contains(id)) {
+      id++;
+    }
+    return id;
+  }
+
   /// 添加卦例
   Future<void> addCase(CaseModel caseModel) async {
     // 归一化主键：导入的旧数据可能缺 id（fromMap 允许 null），若直接入库，
@@ -188,7 +213,7 @@ class CaseProvider extends ChangeNotifier {
     // 更新/删除全部静默失效。这里在入库前补一个稳定 id，保证内存与
     // 数据库主键一致。
     final normalized = caseModel.id == null
-        ? caseModel.copyWith(id: DateTime.now().millisecondsSinceEpoch)
+        ? caseModel.copyWith(id: _generateId())
         : caseModel;
     _cases.insert(0, normalized);
     try {

@@ -1,5 +1,6 @@
 // 落·乾坤 - 大六壬排盘页（基础版）
 import 'dart:convert';
+import '../../../core/utils/dialog_utils.dart';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -159,12 +160,13 @@ class _DaLiuRenPageState extends State<DaLiuRenPage> {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(12),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const Text('大六壬（入门版）', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+        const Text('大六壬', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
         const SizedBox(height: 4),
         Text('大六壬为三式之一，以月将加时、天地盘、四课三传断吉凶。'
-            '已支持月将（按节气中气换将）、月将加时、四课、十二天将按贵人排布。\n'
-            '⚠️ 三传为入门级简化取法（初传取日干上神，中末传顺行），'
-            '未按贼克/比用/涉害/遥克/昴星等九宗门起课，仅供学习参考。',
+            '月将按节气中气换将、月将加时排天地盘、十干寄宫起四课、'
+            '九宗门（贼克/比用/涉害/遥克/昴星/别责/八专/伏吟/返吟）起三传，'
+            '十二天将按贵人临地盘卯至申顺布、酉至寅逆布，并配遁干/旬空/神煞。\n'
+            '结果页会标注本次所用取传法（课体），仅供学习参考。',
             style: TextStyle(fontSize: 12, height: 1.6, color: t.withAlpha(160))),
         const SizedBox(height: 12),
         // 输入区 Card（与六爻梅花一致）
@@ -250,7 +252,7 @@ class _DaLiuRenPageState extends State<DaLiuRenPage> {
         ),
         const SizedBox(height: 10),
         // 月份选择（ChoiceChip）
-        Text('月份（定月将）', style: TextStyle(fontSize: 12, color: t.withAlpha(150))),
+        Text('月份（定日期）', style: TextStyle(fontSize: 12, color: t.withAlpha(150))),
         const SizedBox(height: 6),
         Wrap(
           spacing: 4,
@@ -260,7 +262,13 @@ class _DaLiuRenPageState extends State<DaLiuRenPage> {
             return ChoiceChip(
               label: Text('${i + 1}月', style: TextStyle(fontSize: 11, color: sel ? p : t)),
               selected: sel,
-              onSelected: (_) => setState(() => _month = i + 1),
+              onSelected: (_) => setState(() {
+                _month = i + 1;
+                // 切月时把超出的日收敛到该月末（如 2 月无 31 日），
+                // 否则 DateTime 会静默进位到下月，界面显示与实际排盘日期不符
+                final lastDay = DateTime(_year, _month + 1, 0).day;
+                if (_day > lastDay) _day = lastDay;
+              }),
               selectedColor: p.withAlpha(40),
               backgroundColor: bg,
               side: BorderSide(color: sel ? p : b, width: 1),
@@ -484,7 +492,8 @@ class _DaLiuRenPageState extends State<DaLiuRenPage> {
           ),
         ],
       ),
-    );
+    ).whenComplete(() => disposeDialogControllersLater(
+        [titleCtrl, notesCtrl, askObjectCtrl, askEventCtrl]));
   }
 
   /// 结果详解弹窗
@@ -561,9 +570,10 @@ class _DaLiuRenPageState extends State<DaLiuRenPage> {
     }
   }
 
-  /// 某传支所临天将（地支索引 → 天将）
+  /// 某传支所临天将（三传支为天盘支，须先反查其天盘位再取天将；
+  /// 直接用地盘索引仅在伏吟（天地盘重合）时才碰巧正确）
   String _chuanTianJiang(String label, String zhi, DaLiuRenResult r) {
-    final idx = daliurenZhi.indexOf(zhi);
+    final idx = r.tianPan.indexOf(zhi);
     final gi = idx >= 0 ? idx : 0;
     return '$label $zhi·${r.tianJiang[gi]}';
   }
@@ -1083,10 +1093,11 @@ class _DaLiuRenPageState extends State<DaLiuRenPage> {
   /// 昼占：卯至申（索引 3-8）
   bool _isDayHour(int h) => h >= 3 && h <= 8;
 
-  /// 地支阴阳（子丑寅卯辰巳为阳位）
+  /// 贵人所临地盘宫是否阳位（卯辰巳午未申，索引 3~8；
+  /// 与引擎天将布法、昼夜贵人「卯至申为昼」同界）
   bool _isYangGong(String zhi) {
     final idx = daliurenZhi.indexOf(zhi);
-    return idx >= 0 && idx % 2 == 0;
+    return idx >= 3 && idx <= 8;
   }
 
   /// 断课提示（规则化要点，非断语结论）
@@ -1116,9 +1127,10 @@ class _DaLiuRenPageState extends State<DaLiuRenPage> {
     var jiCount = 0;
     var xiongCount = 0;
     String generalOf(String chuan) {
-      final diPos = daliurenZhi.indexOf(chuan);
-      if (diPos < 0) return '';
-      return r.tianJiang[diPos];
+      // 三传支为天盘支：反查天盘位再取天将（直接用地盘位仅伏吟时碰巧对）
+      final tianPos = r.tianPan.indexOf(chuan);
+      if (tianPos < 0) return '';
+      return r.tianJiang[tianPos];
     }
 
     final generals = [generalOf(r.chuChuan), generalOf(r.zhongChuan), generalOf(r.moChuan)];

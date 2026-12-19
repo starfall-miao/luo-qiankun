@@ -925,15 +925,23 @@ class LiuYaoEngine {
         yaos[i].isXing = true;
       }
 
-      // 三合局
+      // 三合局（三支须俱备：同一地支重复出现不能凑成三合局，
+      // 如子×2+辰 无申不成申子辰水局）
       for (final ju in _sanHeJu) {
         if (ju.contains(zi)) {
-          final matched = yaos.where((y) =>
-            y.diZhi != null && ju.contains(_diZhiIndex[y.diZhi!]));
-          if (matched.length >= 3) {
-            final names = matched.map((y) => _diZhiName[_diZhiIndex[y.diZhi!]!]).toList();
-            for (final y in matched) {
-              y.sanHeJu = names;
+          final juSet = ju.toSet();
+          final presentZhi = yaos
+              .where((y) => y.diZhi != null)
+              .map((y) => _diZhiIndex[y.diZhi!]!)
+              .where(juSet.contains)
+              .toSet();
+          if (presentZhi.containsAll(juSet)) {
+            final names =
+                presentZhi.map((k) => _diZhiName[k]).toList();
+            for (final y in yaos) {
+              if (y.diZhi != null && juSet.contains(_diZhiIndex[y.diZhi!])) {
+                y.sanHeJu = names;
+              }
             }
           }
         }

@@ -111,7 +111,9 @@ void main() {
         isMale: false,
         hourIndex: 6,
       );
-      // 大运方向不同（顺逆排差异）：第1柱=月柱本身，从第2柱起方向反转
+      // 大运方向不同（顺逆排差异）：第一步大运即从月柱的下一/上一干支起，
+      // 男女顺逆相反，从第 1 步起即不同
+      expect(male.daYun[0].ganZhi, isNot(equals(female.daYun[0].ganZhi)));
       expect(male.daYun[1].ganZhi, isNot(equals(female.daYun[1].ganZhi)));
     });
   });

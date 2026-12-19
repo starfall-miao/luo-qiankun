@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:tyme/tyme.dart' as tyme;
 
 // 小六壬排盘引擎
@@ -149,14 +151,12 @@ class XiaoLiuRenEngine {
     );
   }
 
-  /// 随机起课
+  /// 随机起课（三数各自独立随机；seed 非 0 时用于可复现的测试）
   static XiaoLiuRenResult random({int seed = 0}) {
-    final rand = seed == 0
-        ? DateTime.now().millisecondsSinceEpoch % 100000
-        : seed;
-    final n1 = (rand ~/ 7) % 12 + 1;
-    final n2 = (rand ~/ 11) % 30 + 1;
-    final n3 = (rand ~/ 13) % 6 + 1;
+    final rnd = seed == 0 ? Random() : Random(seed);
+    final n1 = rnd.nextInt(12) + 1;
+    final n2 = rnd.nextInt(30) + 1;
+    final n3 = rnd.nextInt(6) + 1;
     return byNumbers(n1, n2, n3);
   }
 }
