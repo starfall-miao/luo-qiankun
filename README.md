@@ -75,14 +75,16 @@
 
 推送至 `main` 分支会自动触发 [GitHub Actions](https://github.com/starfall-miao/luo-qiankun/actions) 全平台编译，并在 Release 页发布 Beta 版，包含：
 
+> 产物命名规则：`luo-qiankun-v<版本>-beta.<构建号>-<平台>-<架构>.<扩展名>`
+
 | 平台 | 产物 | 说明 |
 |---|---|---|
-| 📱 Android | `app-release.apk` | 已签名通用包，含全部架构 |
-| 📱 Android | `*-arm64-v8a.apk` 等 | 单架构拆分包，**体积更小**，按机型选用 |
-| 📲 iOS | `qiankunyi_ios.ipa` | 自签名，可 sideload（需信任开发者） |
-| 🪟 Windows | `windows-release.zip` | 含 VC++ 运行时 |
-| 🐧 Linux | `linux-release.zip` | — |
-| 🍎 macOS | `macos-arm64.zip` / `macos-x64.zip` | Apple Silicon / Intel 各一份 |
+| 📱 Android | `luo-qiankun-v1.1.1-beta.<构建号>-android-universal.apk` | 已签名通用包，含全部架构 |
+| 📱 Android | `...-android-arm64-v8a.apk` / `...-android-armeabi-v7a.apk` / `...-android-x86_64.apk` | 单架构拆分包，**体积更小**，按机型选用 |
+| 📲 iOS | `...-ios.ipa` | 自签名，可 sideload（需信任开发者） |
+| 🪟 Windows | `...-windows-x64.zip` | 含 VC++ 运行时 |
+| 🐧 Linux | `...-linux-x64.zip` | — |
+| 🍎 macOS | `...-macos-arm64.zip` / `...-macos-x64.zip` | Apple Silicon / Intel 各一份 |
 
 ### 方式二：本地构建
 

@@ -311,6 +311,35 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
 
+      - name: 🏷️ 格式化产物名称
+        run: |
+          set -euo pipefail
+          VERSION=$(grep -E '^version:' pubspec.yaml | sed -E 's/^version:[[:space:]]*([0-9.]+).*/\1/')
+          PREFIX="luo-qiankun-v${VERSION}-beta.${{ env.BUILD_NUMBER }}"
+          echo "产物命名：${PREFIX}-<平台>-<架构>.<扩展名>"
+          rename_if_exists() {
+            # $1 源路径 $2 目标路径（源不存在时跳过，例如 Debug APK 未构建）
+            if [ -f "$1" ]; then
+              mv -f "$1" "$2"
+              echo "  $(basename "$2")"
+            fi
+          }
+          # Android：通用包 / 单架构包 / Debug 包
+          rename_if_exists release/app-release.apk "release/${PREFIX}-android-universal.apk"
+          rename_if_exists release/app-debug.apk "release/${PREFIX}-android-debug.apk"
+          rename_if_exists release/apk-split/app-arm64-v8a-release.apk "release/apk-split/${PREFIX}-android-arm64-v8a.apk"
+          rename_if_exists release/apk-split/app-armeabi-v7a-release.apk "release/apk-split/${PREFIX}-android-armeabi-v7a.apk"
+          rename_if_exists release/apk-split/app-x86_64-release.apk "release/apk-split/${PREFIX}-android-x86_64.apk"
+          # iOS
+          rename_if_exists release/qiankunyi_ios.ipa "release/${PREFIX}-ios.ipa"
+          # 桌面端
+          rename_if_exists release/desktop/windows-release.zip "release/desktop/${PREFIX}-windows-x64.zip"
+          rename_if_exists release/desktop/linux-release.zip "release/desktop/${PREFIX}-linux-x64.zip"
+          rename_if_exists release/desktop/macos-arm64.zip "release/desktop/${PREFIX}-macos-arm64.zip"
+          rename_if_exists release/desktop/macos-x64.zip "release/desktop/${PREFIX}-macos-x64.zip"
+          echo "--- release 目录最终产物 ---"
+          find release -type f | sort
+
       - name: 构建 Release 日志
         run: |
           # 找出上一个版本 tag（无则从首个提交开始）
@@ -323,12 +352,13 @@ jobs:
           日期: $(date '+%Y-%m-%d %H:%M')
 
           ### 📦 包含的构建产物
-          - 📱 Android Release APK 通用包（已签名，含全部架构）
-          - 📱 Android Release APK 单架构包（arm64 / arm32 / x86_64，体积更小，按机型选用）
-          - 📲 iOS 自签名 ipa（可 sideload 安装）
-          - 🪟 Windows 桌面版
-          - 🐧 Linux 桌面版
-          - 🍎 macOS 桌面版（Apple Silicon arm64 / Intel x64 各一份）
+          命名规则：`luo-qiankun-v<版本>-beta.<构建号>-<平台>-<架构>.<扩展名>`
+          - 📱 Android 通用包（已签名，含全部架构）：`...-android-universal.apk`
+          - 📱 Android 单架构包（体积更小，按机型选用）：`...-android-arm64-v8a.apk` / `...-android-armeabi-v7a.apk` / `...-android-x86_64.apk`
+          - 📲 iOS 自签名 ipa（可 sideload 安装）：`...-ios.ipa`
+          - 🪟 Windows 桌面版：`...-windows-x64.zip`
+          - 🐧 Linux 桌面版：`...-linux-x64.zip`
+          - 🍎 macOS 桌面版：`...-macos-arm64.zip`（Apple Silicon）/ `...-macos-x64.zip`（Intel）
 
           ### ⚠️ 注意事项
           - 这是测试版本，可能存在不稳定因素

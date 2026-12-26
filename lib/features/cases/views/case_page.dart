@@ -27,6 +27,7 @@ import '../../../shared/widgets/liuren_screenshot_templates.dart';
 import '../../paipan/models/paipan_result.dart';
 import '../../paipan/models/yao_model.dart';
 import '../../paipan/views/gua_widget.dart';
+import '../utils/custom_paipan_json.dart';
 import '../../reference/data/bazi_reference_data.dart';
 import '../../reference/data/reference_data.dart';
 import '../../settings/settings_provider.dart';
@@ -548,9 +549,9 @@ class _CasePageState extends State<CasePage> {
 
     /// 解析小六壬/大六壬等自定义排盘 JSON，返回文本摘要（失败返回 null）
   String? _tryParseCustomPaipan(String? paipanData) {
-    if (paipanData == null || paipanData.isEmpty) return null;
+    final map = decodeCustomPaipanJson(paipanData);
+    if (map == null) return null;
     try {
-      final map = jsonDecode(paipanData) as Map<String, dynamic>;
       // 小六壬：{"xiaoLiuRen": {...}}
       if (map.containsKey('xiaoLiuRen')) {
         final r = map['xiaoLiuRen'] as Map<String, dynamic>;
@@ -593,11 +594,9 @@ class _CasePageState extends State<CasePage> {
   /// 解析小六壬 / 大六壬结构化结果（详情页保存图片等场景）
   ({XiaoLiuRenResult? xiao, DaLiuRenResult? da}) _parseCustomTyped(
       String? paipanData) {
-    if (paipanData == null || paipanData.isEmpty) {
-      return (xiao: null, da: null);
-    }
+    final map = decodeCustomPaipanJson(paipanData);
+    if (map == null) return (xiao: null, da: null);
     try {
-      final map = jsonDecode(paipanData) as Map<String, dynamic>;
       if (map.containsKey('xiaoLiuRen')) {
         final raw = map['xiaoLiuRen'];
         if (raw is Map) {
@@ -1105,6 +1104,12 @@ class _CasePageState extends State<CasePage> {
       if (result.huGua != null) {
         final bn3 = guaNameCN[result.huGua!.name] ?? result.huGua!.name.name;
         sb.writeln('▸ 互卦：$bn3');
+      }
+    } else {
+      // 小六壬/大六壬等自定义排盘：复制其结构化摘要
+      final custom = _tryParseCustomPaipan(c.paipanData);
+      if (custom != null) {
+        sb.writeln('【落·乾坤】$custom');
       }
     }
     sb.writeln('━━━━━━━━━━━━━━');
@@ -2253,9 +2258,9 @@ class _AiChatSectionState extends State<_AiChatSection> {
   /// 供 AI 解卦提示词使用——避免把英文键的 JSON 原文发给模型。
   /// 小六壬/大六壬自定义排盘摘要（AI 解卦上下文）
   String _customPaipanText(String? paipanData) {
-    if (paipanData == null || paipanData.isEmpty) return '';
+    final map = decodeCustomPaipanJson(paipanData);
+    if (map == null) return '';
     try {
-      final map = jsonDecode(paipanData) as Map<String, dynamic>;
       if (map.containsKey('xiaoLiuRen')) {
         final r = map['xiaoLiuRen'] as Map<String, dynamic>;
         final pos = r['resultPos'] as int? ?? 0;
@@ -4032,9 +4037,9 @@ class _AiChatScreenshotTemplate extends StatelessWidget {
 
   /// 小六壬/大六壬自定义排盘摘要（AI 解卦上下文）
   String _customPaipanText(String? paipanData) {
-    if (paipanData == null || paipanData.isEmpty) return '';
+    final map = decodeCustomPaipanJson(paipanData);
+    if (map == null) return '';
     try {
-      final map = jsonDecode(paipanData) as Map<String, dynamic>;
       if (map.containsKey('xiaoLiuRen')) {
         final r = map['xiaoLiuRen'] as Map<String, dynamic>;
         final pos = r['resultPos'] as int? ?? 0;
