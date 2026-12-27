@@ -29,6 +29,21 @@ class CaseSaveInput {
   final String? notes;
 }
 
+/// 安全提示：宿主页面可能已销毁或测试环境没有 Scaffold，忽略提示失败。
+void _showSnack(BuildContext context, String message, {int seconds = 2}) {
+  if (!context.mounted) return;
+  try {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        duration: Duration(seconds: seconds),
+      ),
+    );
+  } catch (_) {
+    // 无可用 ScaffoldMessenger / Scaffold 时不影响已完成的保存操作
+  }
+}
+
 /// 打开保存卦例弹窗。
 ///
 /// [createCase] 负责把表单内容转成 [CaseModel]（各术数用各自的工厂方法）。
@@ -110,7 +125,7 @@ Future<void> showSaveCaseDialog({
           child: const Text('取消'),
         ),
         FilledButton(
-          onPressed: () async {
+          onPressed: () {
             if (!(formKey.currentState?.validate() ?? false)) return;
             final input = CaseSaveInput(
               title: titleCtrl.text.trim(),
@@ -118,27 +133,22 @@ Future<void> showSaveCaseDialog({
               askEvent: trimmed(askEventCtrl),
               notes: trimmed(notesCtrl),
             );
-            final provider = context.read<CaseProvider>();
             try {
+              final provider = context.read<CaseProvider>();
               final model = createCase(input);
-              await provider.addCase(model);
+              // addCase 会同步更新内存列表并自行处理数据库写入失败；
+              // 不等待数据库 I/O，立即关闭弹窗，避免宿主页面销毁后仍持有旧 context。
+              provider.addCase(model);
               Logger.instance.info('保存卦例: ${model.title}');
               if (ctx.mounted) Navigator.pop(ctx);
-              if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('已保存到卦例库，可到卦例页查看详情和 AI 解卦'),
-                    duration: Duration(seconds: 3),
-                  ),
-                );
-              }
+              _showSnack(
+                context,
+                '已保存到卦例库，可到卦例页查看详情和 AI 解卦',
+                seconds: 3,
+              );
             } catch (e, st) {
               Logger.instance.error('保存卦例失败', '$e\n$st');
-              if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('保存卦例失败: $e')),
-                );
-              }
+              _showSnack(context, '保存卦例失败: $e');
             }
           },
           child: const Text('保存'),
