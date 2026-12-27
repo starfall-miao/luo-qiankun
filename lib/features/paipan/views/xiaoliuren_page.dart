@@ -1,19 +1,19 @@
 // 落·乾坤 - 小六壬排盘页
-import 'dart:convert';
-import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter/rendering.dart';
-import 'package:provider/provider.dart';
-import '../../../shared/widgets/liuren_screenshot_templates.dart';
+import 'package:flutter/services.dart';
 import '../../../shared/widgets/gua_screenshot_template.dart' show ScreenshotSource;
+import '../../../shared/widgets/liuren_screenshot_templates.dart';
 import '../../../shared/widgets/save_image_dialog.dart';
+import '../../../shared/widgets/screenshot_utils.dart';
 
 import '../../calendar/views/calendar_picker_dialog.dart';
-import '../../cases/providers/case_provider.dart';
 import '../../cases/models/case_models.dart';
+import '../../cases/widgets/save_case_dialog.dart';
 import '../engines/xiaoliuren_engine.dart';
-import '../../../core/utils/dialog_utils.dart';
+import '../utils/result_text.dart';
+import '../widgets/result_common.dart';
+import '../widgets/xiaoliuren_result_view.dart';
 
 /// 小六壬排盘页
 class XiaoLiuRenPage extends StatefulWidget {
@@ -33,8 +33,11 @@ class _XiaoLiuRenPageState extends State<XiaoLiuRenPage> {
   final _n3 = TextEditingController();
   XiaoLiuRenResult? _result;
   final _shotKey = GlobalKey();
-  /// 保存图片专用模板 key（屏幕外渲染，固定 400 宽国风浅色）
+  /// 保存图片专用模板 key（按需渲染，固定 400 宽国风浅色）
   final _templateKey = GlobalKey();
+  /// 截图模板是否已构建（仅保存图片期间为 true，避免常驻离屏渲染）
+  bool _showTemplate = false;
+  bool _savingImage = false;
 
   static const _hours = ['子时', '丑时', '寅时', '卯时', '辰时', '巳时',
     '午时', '未时', '申时', '酉时', '戌时', '亥时'];
@@ -43,12 +46,6 @@ class _XiaoLiuRenPageState extends State<XiaoLiuRenPage> {
   void dispose() {
     _n1.dispose(); _n2.dispose(); _n3.dispose();
     super.dispose();
-  }
-
-  Color _palmColor(String gb) {
-    if (gb == '吉') return const Color(0xFF2E7D32);
-    if (gb == '凶') return const Color(0xFFC62828);
-    return const Color(0xFFEF6C00);
   }
 
   void _calc() {
@@ -90,94 +87,43 @@ class _XiaoLiuRenPageState extends State<XiaoLiuRenPage> {
     setState(() => _result = r);
   }
 
-  void _save() {
+  Future<void> _save() async {
     final r = _result;
     if (r == null) return;
-    // 与六爻一致的保存弹窗：可填标题/占问对象/事件/备注
-    final titleCtrl =
-        TextEditingController(text: '小六壬 · ${r.resultPalm.name}');
-    final notesCtrl = TextEditingController();
-    final askObjectCtrl = TextEditingController();
-    final askEventCtrl = TextEditingController();
-    showDialog(
+    await showSaveCaseDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('保存卦例'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: titleCtrl,
-                decoration: const InputDecoration(labelText: '标题', hintText: '为卦例取个名字'),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: askObjectCtrl,
-                decoration: const InputDecoration(labelText: '占问对象（可选）', hintText: '如：朋友 / 家人 / 工作 / 房贷'),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: askEventCtrl,
-                decoration: const InputDecoration(labelText: '占问事件（可选）', hintText: '如：是否应该换工作'),
-                maxLines: 2,
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: notesCtrl,
-                decoration: const InputDecoration(labelText: '备注（可选）', hintText: '补充说明'),
-                maxLines: 2,
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('取消'),
-          ),
-          FilledButton(
-            onPressed: () {
-              final cm = CaseModel(
-                id: DateTime.now().millisecondsSinceEpoch,
-                title: titleCtrl.text.trim().isEmpty
-                    ? '小六壬 · ${r.resultPalm.name}'
-                    : titleCtrl.text.trim(),
-                guaName: r.resultPalm.name,
-                guaGong: r.resultPalm.element,
-                method: '小六壬（${r.method}）',
-                // 注意：必须用 jsonEncode 生成完整对象（旧实现手拼 "key":value 少了
-                // 外层 {}，导致 {"xiaoLiuRen":"month":5,…} 非法 JSON，详情页解析失败）
-                paipanData: jsonEncode({'xiaoLiuRen': r.toJson()}),
-                askObject: askObjectCtrl.text.trim().isEmpty ? null : askObjectCtrl.text.trim(),
-                askEvent: askEventCtrl.text.trim().isEmpty ? null : askEventCtrl.text.trim(),
-                notes: notesCtrl.text.trim().isEmpty ? null : notesCtrl.text.trim(),
-                caseType: CaseType.xiaoliuren,
-              );
-              context.read<CaseProvider>().addCase(cm);
-              Navigator.pop(ctx);
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('已保存到卦例库')),
-              );
-            },
-            child: const Text('保存'),
-          ),
-        ],
+      defaultTitle: '小六壬 · ${r.resultPalm.name}',
+      createCase: (input) => CaseModel.fromXiaoLiuRenResult(
+        result: r,
+        title: input.title,
+        notes: input.notes,
+        askObject: input.askObject,
+        askEvent: input.askEvent,
       ),
-    ).whenComplete(() => disposeDialogControllersLater(
-        [titleCtrl, notesCtrl, askObjectCtrl, askEventCtrl]));
+    );
   }
 
-  /// 保存结果图片
+  /// 保存结果图片（截图模板按需构建，避免每帧渲染离屏模板）
   Future<void> _saveImage() async {
+    if (_savingImage) return;
+    setState(() {
+      _savingImage = true;
+      _showTemplate = true;
+    });
     try {
-      final boundary =
-          _templateKey.currentContext!.findRenderObject() as RenderRepaintBoundary;
-      final image = await boundary.toImage(pixelRatio: 3.0);
-      final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
-      if (byteData == null) return;
-      final pngBytes = byteData.buffer.asUint8List();
-      if (!mounted) return;
+      await WidgetsBinding.instance.endOfFrame;
+      final boundary = _templateKey.currentContext?.findRenderObject()
+          as RenderRepaintBoundary?;
+      if (boundary == null) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('截图失败：未找到排盘结果')),
+          );
+        }
+        return;
+      }
+      final pngBytes = await captureBoundaryPng(boundary);
+      if (pngBytes == null || !mounted) return;
       final savedPath = await saveImageWithDialog(
         context: context,
         pngBytes: pngBytes,
@@ -195,29 +141,27 @@ class _XiaoLiuRenPageState extends State<XiaoLiuRenPage> {
           SnackBar(content: Text('保存图片失败: $e')),
         );
       }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _savingImage = false;
+          _showTemplate = false;
+        });
+      }
     }
   }
 
-  /// 分享结果到剪贴板
-  Future<void> _share() async {
+  /// 复制结果到剪贴板（与六爻「复制结果」一致）
+  Future<void> _copy() async {
     final r = _result;
     if (r == null) return;
-    final palm = r.resultPalm;
-    final buf = StringBuffer()
-      ..writeln('【落·乾坤】小六壬排盘结果')
-      ..writeln('━━━━━━━━━━━━━━')
-      ..writeln('最终落位：${palm.name}（${palm.goodBad}）')
-      ..writeln('五行：${palm.element} · 方位：${palm.direction}')
-      ..writeln('起课：农历${r.month}月${r.day}日 ${['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'][r.hour]}时 · ${r.method}')
-      ..writeln('━━━━━━━━━━━━━━')
-      ..writeln('象义：${palm.meaning}')
-      ..writeln('断语：${palm.advice}')
-      ..writeln('━━━━━━━━━━━━━━')
-      ..writeln('—— 来自「落·乾坤」');
-    await Clipboard.setData(ClipboardData(text: buf.toString()));
+    await Clipboard.setData(ClipboardData(text: buildXiaoLiuRenResultText(r)));
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('排盘结果已复制到剪贴板'), duration: Duration(seconds: 2)),
+        const SnackBar(
+          content: Text('排盘结果已复制到剪贴板'),
+          duration: Duration(seconds: 2),
+        ),
       );
     }
   }
@@ -226,7 +170,6 @@ class _XiaoLiuRenPageState extends State<XiaoLiuRenPage> {
   Widget build(BuildContext context) {
     final p = Theme.of(context).colorScheme.primary;
     final t = Theme.of(context).colorScheme.onSurface;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final bg = Theme.of(context).colorScheme.surfaceContainerHighest;
     final b = Theme.of(context).colorScheme.outlineVariant;
 
@@ -368,247 +311,73 @@ class _XiaoLiuRenPageState extends State<XiaoLiuRenPage> {
             child: _result != null
                 ? KeyedSubtree(
                     key: ValueKey(_result),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                RepaintBoundary(
-                  key: _shotKey,
-                  child: _resultCard(_result!, p, t, b, isDark),
-                ),
-                // 保存图片专用模板（屏幕外，信息更全、版式更紧凑）
-                ScreenshotSource(
-                  boundaryKey: _templateKey,
-                  child: XiaoLiuRenScreenshotTemplate(
-                    timeText: '$_year-${_month.toString().padLeft(2, '0')}-'
-                        '${_day.toString().padLeft(2, '0')} '
-                        '${const ['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'][_hour]}时',
-                    lunarText: '农历${_result!.month}月${_result!.day}日',
-                    result: _result!,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Row(children: [
-                  Expanded(
-                child: TextButton.icon(
-                  onPressed: _save,
-                  icon: const Icon(Icons.bookmark_add_outlined, size: 16),
-                  label: const Text('保存卦例'),
-                style: TextButton.styleFrom(foregroundColor: t.withAlpha(200)),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: TextButton.icon(
-                  onPressed: _saveImage,
-                  icon: const Icon(Icons.image_outlined, size: 16),
-                  label: const Text('保存图片'),
-                  style: TextButton.styleFrom(foregroundColor: t.withAlpha(200)),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: TextButton.icon(
-                  onPressed: _share,
-                  icon: const Icon(Icons.share_outlined, size: 16),
-                  label: const Text('分享'),
-                  style: TextButton.styleFrom(foregroundColor: t.withAlpha(200)),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: TextButton.icon(
-                  onPressed: () => setState(() => _result = null),
-                  icon: const Icon(Icons.refresh, size: 16),
-                  label: const Text('清空'),
-                  style: TextButton.styleFrom(foregroundColor: t.withAlpha(200)),
-                ),
-              ),
-            ]),
-              ]),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        RepaintBoundary(
+                          key: _shotKey,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              ResultHeader(
+                                title: '小六壬 · 排盘结果',
+                                icon: Icons.back_hand_outlined,
+                                trailing: Text(
+                                  '$_year年$_month月$_day日',
+                                  style: TextStyle(
+                                      fontSize: 11, color: t.withAlpha(140)),
+                                ),
+                              ),
+                              ResultInfoWrap(
+                                children: [
+                                  ResultTag(
+                                      label: '方式', value: _result!.method),
+                                  ResultTag(
+                                      label: '五行',
+                                      value: _result!.resultPalm.element),
+                                  ResultTag(
+                                      label: '方位',
+                                      value: _result!.resultPalm.direction),
+                                ],
+                              ),
+                              Card(
+                                child: Padding(
+                                  padding: const EdgeInsets.all(14),
+                                  child: XiaoLiuRenResultView(result: _result!),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        ResultActionGrid(
+                          onClear: () => setState(() => _result = null),
+                          onCopy: _copy,
+                          onSaveCase: _save,
+                          onSaveImage: _saveImage,
+                          savingImage: _savingImage,
+                        ),
+                        const ResultHint(),
+                        // 截图专用模板：仅保存图片时按需构建，平时不参与布局/绘制
+                        if (_showTemplate)
+                          ScreenshotSource(
+                            boundaryKey: _templateKey,
+                            child: XiaoLiuRenScreenshotTemplate(
+                              timeText:
+                                  '$_year-${_month.toString().padLeft(2, '0')}-'
+                                  '${_day.toString().padLeft(2, '0')} '
+                                  '${const ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'][_hour]}时',
+                              lunarText:
+                                  '农历${_result!.month}月${_result!.day}日',
+                              result: _result!,
+                            ),
+                          ),
+                      ],
+                    ),
                   )
                 : const SizedBox.shrink(),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _resultCard(XiaoLiuRenResult r, Color p, Color t, Color b, bool dark) {
-    final palm = r.resultPalm;
-    final color = _palmColor(palm.goodBad);
-    final bg = Theme.of(context).colorScheme.surfaceContainerHighest;
-    return Card(
-      child: InkWell(
-        onTap: () => _showPalmDetail(r),
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          // 大标题（保存图片/分享更醒目）
-          Row(children: [
-            Icon(Icons.back_hand_outlined, size: 16, color: p),
-            const SizedBox(width: 6),
-            Text('小六壬排盘',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: p)),
-            const Spacer(),
-            Text('$_year年$_month月$_day日',
-                style: TextStyle(fontSize: 11, color: t.withAlpha(140))),
-          ]),
-          const SizedBox(height: 8),
-          Row(children: [
-            Text('最终落位：', style: TextStyle(fontSize: 14, color: t.withAlpha(150))),
-            Text('${palm.name}（${palm.goodBad}）',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: color)),
-          ]),
-          const SizedBox(height: 6),
-          Text('五行：${palm.element} · 起课方式：${r.method}',
-              style: TextStyle(fontSize: 12, color: t.withAlpha(150))),
-          const SizedBox(height: 8),
-          // 三盘掌诀
-          Row(children: [
-            _miniPalm('月', r.monthPalm, p, t, bg, b),
-            const SizedBox(width: 6),
-            _miniPalm('日', r.dayPalm, p, t, bg, b),
-            const SizedBox(width: 6),
-            _miniPalm('时', palm, p, t, bg, b),
-          ]),
-          const SizedBox(height: 10),
-          // 象义
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: color.withAlpha(15),
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: color.withAlpha(50)),
-            ),
-            child: Text(palm.meaning,
-                style: TextStyle(fontSize: 13, height: 1.6, color: t.withAlpha(200))),
-          ),
-          if (palm.direction.isNotEmpty || palm.advice.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            // 方位
-            Row(children: [
-              Icon(Icons.explore_outlined, size: 14, color: color),
-              const SizedBox(width: 6),
-              Text('方位：${palm.direction} · 五行：${palm.element}',
-                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: t.withAlpha(190))),
-            ]),
-            const SizedBox(height: 6),
-            // 断语
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: t.withAlpha(8),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: b.withAlpha(60)),
-              ),
-              child: Text('断语：${palm.advice}',
-                  style: TextStyle(fontSize: 12.5, height: 1.6, color: t.withAlpha(190))),
-            ),
-            const SizedBox(height: 10),
-            // 六掌诀环形图
-            _palmRing(r, p, t, bg, b),
-          ],
-        ]),
-        ),
-      ),
-    );
-  }
-
-  /// 六掌诀环形图（当前落位高亮，标注月/日/时落点）
-  Widget _palmRing(XiaoLiuRenResult r, Color p, Color t, Color bg, Color b) {
-    final resultIdx = r.resultPos;
-    // 用 List 收集：月/日/时同落一宫时不能互相覆盖（Map 同键后者覆盖前者，
-    // 逢六的日子「月」标签会被「日」吃掉）
-    final marks = <int, List<String>>{};
-    marks.putIfAbsent(r.monthPos, () => []).add('月');
-    marks.putIfAbsent(r.dayPos, () => []).add('日');
-    marks.putIfAbsent(r.resultPos, () => []).add('终');
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text('六掌诀位置', style: TextStyle(fontSize: 11, color: t.withAlpha(130))),
-      const SizedBox(height: 6),
-      Row(
-        children: List.generate(6, (i) {
-          final palm = xiaoliurenPalms[i];
-          final isResult = i == resultIdx;
-          final color = _palmColor(palm.goodBad);
-          return Expanded(
-            child: Container(
-              margin: const EdgeInsets.symmetric(horizontal: 1),
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              decoration: BoxDecoration(
-                color: isResult ? color.withAlpha(35) : bg,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(
-                    color: isResult ? color : b.withAlpha(60),
-                    width: isResult ? 2 : 1),
-              ),
-              child: Column(children: [
-                Text(palm.name,
-                    style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: isResult ? FontWeight.bold : FontWeight.normal,
-                        color: isResult ? color : t.withAlpha(170))),
-                if (marks.containsKey(i))
-                  Text(marks[i]!.join('/'),
-                      style: TextStyle(
-                          fontSize: 9, fontWeight: FontWeight.bold, color: p)),
-              ]),
-            ),
-          );
-        }),
-      ),
-      const SizedBox(height: 4),
-      Text('顺时针起课：月→日→时，最终落"终"',
-          style: TextStyle(fontSize: 10, color: t.withAlpha(120))),
-    ]);
-  }
-
-  /// 掌诀详情弹窗
-  void _showPalmDetail(XiaoLiuRenResult r) {
-    final palm = r.resultPalm;
-    final color = _palmColor(palm.goodBad);
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('${palm.name}（${palm.goodBad}）',
-            style: TextStyle(color: color, fontWeight: FontWeight.bold)),
-        content: SingleChildScrollView(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('五行：${palm.element} · 方位：${palm.direction}',
-                style: const TextStyle(fontSize: 13)),
-            const SizedBox(height: 8),
-            Text('象义', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 4),
-            Text(palm.meaning, style: const TextStyle(fontSize: 13, height: 1.6)),
-            const SizedBox(height: 10),
-            Text('断语', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 4),
-            Text(palm.advice, style: const TextStyle(fontSize: 13, height: 1.6)),
-            const SizedBox(height: 10),
-            Text('起课：农历${r.month}月${r.day}日 ${['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'][r.hour]}时 · ${r.method}',
-                style: const TextStyle(fontSize: 11, color: Colors.grey)),
-          ]),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('关闭')),
-        ],
-      ),
-    );
-  }
-
-  Widget _miniPalm(String label, XiaoLiuRenName n, Color p, Color t, Color bg, Color b) {
-    final color = _palmColor(n.goodBad);
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(8), border: Border.all(color: b.withAlpha(80))),
-        child: Column(children: [
-          Text(label, style: TextStyle(fontSize: 11, color: t.withAlpha(130))),
-          const SizedBox(height: 2),
-          Text(n.name, style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: color)),
-        ]),
       ),
     );
   }

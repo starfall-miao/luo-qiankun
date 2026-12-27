@@ -21,13 +21,18 @@ import '../../../shared/widgets/gua_screenshot_template.dart';
 import '../../../shared/widgets/save_image_dialog.dart';
 import '../../paipan/models/bazi_models.dart';
 import '../../paipan/models/gua_model.dart';
-import '../../paipan/engines/meihua_engine.dart';
 import '../../paipan/engines/daliuren_engine.dart';
 import '../../paipan/engines/xiaoliuren_engine.dart';
 import '../../../shared/widgets/liuren_screenshot_templates.dart';
 import '../../paipan/models/paipan_result.dart';
 import '../../paipan/models/yao_model.dart';
 import '../../paipan/views/gua_widget.dart';
+import '../../paipan/utils/result_text.dart';
+import '../../paipan/widgets/meihua_widgets.dart';
+import '../../paipan/widgets/result_common.dart';
+import '../../paipan/widgets/xiaoliuren_result_view.dart';
+import '../../paipan/widgets/daliuren_result_view.dart';
+import '../../../shared/widgets/screenshot_utils.dart';
 import '../utils/custom_paipan_json.dart';
 import '../../reference/data/bazi_reference_data.dart';
 import '../../reference/data/reference_data.dart';
@@ -264,7 +269,7 @@ class _CasePageState extends State<CasePage> {
         content: TextField(
           controller: ctrl,
           autofocus: true,
-          decoration: const InputDecoration(hintText: '标题/卦名/备注/标签', prefixIcon: Icon(Icons.search)),
+          decoration: const InputDecoration(hintText: '标题/卦名/宫位/占问/备注/标签/方式', prefixIcon: Icon(Icons.search)),
           onChanged: (v) => provider.setSearchQuery(v),
         ),
         actions: [
@@ -613,21 +618,6 @@ class _CasePageState extends State<CasePage> {
   }
 
   /// 大六壬断课要点（详情页保存图片用，规则化提示）
-  List<String> _daHints(DaLiuRenResult r) {
-    final hints = <String>[];
-    if (r.keTi.isNotEmpty) hints.add('课体：${r.keTi}（${r.chuanFa}）');
-    if (r.chuanRelation.isNotEmpty) {
-      hints.add('传间：初→中 ${r.chuanRelation[0]}，中→末 ${r.chuanRelation[1]}');
-    }
-    if (r.shiYong.length == 3) {
-      hints.add('三传：${r.shiYong[0]} → ${r.shiYong[1]} → ${r.shiYong[2]}；'
-          '初为事始、中为过程、末为归宿');
-    }
-    if (r.shenSha.isNotEmpty) hints.add('神煞：${r.shenSha.join('、')}');
-    if (r.xunKong.isNotEmpty) hints.add('旬空：${r.xunKong.join('、')}');
-    return hints;
-  }
-
   /// 地支索引 → 时辰中文名（小六壬 hour 字段）
   String _diZhiHourCN(dynamic hour) {
     if (hour is! int || hour < 0 || hour >= 12) return '?';
@@ -662,6 +652,8 @@ class _CasePageState extends State<CasePage> {
         BoxConstraints(maxWidth: screenW > 900 ? 720 : double.infinity);
     // 保存图片：屏幕外截图模板的 RepaintBoundary key（详情弹窗每次打开独立创建）
     final caseShotKey = GlobalKey();
+    // 截图模板按需构建（仅保存图片时），避免详情每次重建都布局离屏模板
+    final caseTemplateVisible = ValueNotifier<bool>(false);
 
     showModalBottomSheet<void>(
       context: context,
@@ -790,6 +782,7 @@ class _CasePageState extends State<CasePage> {
                       caseShotKey,
                       ctx,
                       guaName: _displayGuaName(c.guaName),
+                      templateVisible: caseTemplateVisible,
                     ),
                     icon: const Icon(Icons.image_outlined, size: 16),
                     label: const Text('保存图片'),
@@ -869,8 +862,51 @@ class _CasePageState extends State<CasePage> {
                 ),
               ],
               const SizedBox(height: 16),
-              // 排盘结果（小六壬/大六壬等自定义排盘兜底展示）
-              if (customSummary != null) ...[
+              // ── 小六壬 / 大六壬：完整盘面（与排盘页同组件，样式一致）──
+              if (customTyped.xiao != null) ...[
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                        color: Theme.of(context).colorScheme.outlineVariant.withAlpha(120)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const ResultHeader(
+                        title: '小六壬排盘',
+                        icon: Icons.back_hand_outlined,
+                      ),
+                      XiaoLiuRenResultView(result: customTyped.xiao!),
+                    ],
+                  ),
+                ),
+              ] else if (customTyped.da != null) ...[
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                        color: Theme.of(context).colorScheme.outlineVariant.withAlpha(120)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const ResultHeader(
+                        title: '大六壬排盘',
+                        icon: Icons.hub_outlined,
+                      ),
+                      DaLiuRenResultView(result: customTyped.da!),
+                    ],
+                  ),
+                ),
+              ] else if (customSummary != null) ...[
+                // 旧数据损坏无法结构化解析时的兜底摘要
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.all(12),
@@ -926,11 +962,14 @@ class _CasePageState extends State<CasePage> {
                   const SizedBox(height: 6),
                   GuaWidget(gua: result.huGua!, showFooter: false),
                 ],
-                // 体用是梅花易数术语（六爻无体用），仅梅花卦例展示
+                // 体用是梅花易数术语（六爻无体用），仅梅花卦例展示；
+                // 与排盘页共用同一套标注/体用组件
                 if (c.caseType == CaseType.meihua &&
                     result.benGua.yaos.length >= 6) ...[
                   const SizedBox(height: 16),
-                  _buildTiYongDetail(result, t, isDark),
+                  MeihuaAnnotationView(result: result),
+                  const SizedBox(height: 12),
+                  MeihuaTiYongView(result: result),
                 ],
               ] else if (baziResult != null) ...[
                 _buildBaziDetail(baziResult, t, isDark, context),
@@ -942,8 +981,12 @@ class _CasePageState extends State<CasePage> {
               // ── AI 解卦 / 追问 ──
               _AiChatSection(caseModel: c, parentScrollController: scrollCtrl),
               const SizedBox(height: 24),
-              // ── 截图专用模板（屏幕外，不显示；与排盘页保持一致的紧凑国风模板）──
-              ScreenshotSource(
+              // ── 截图专用模板（屏幕外，按需构建；与排盘页保持一致的紧凑国风模板）──
+              ValueListenableBuilder<bool>(
+                valueListenable: caseTemplateVisible,
+                builder: (_, visible, __) => !visible
+                    ? const SizedBox.shrink()
+                    : ScreenshotSource(
                 boundaryKey: caseShotKey,
                 child: baziResult != null
                     ? BaziScreenshotTemplate(
@@ -983,7 +1026,7 @@ class _CasePageState extends State<CasePage> {
                             ? DaLiuRenScreenshotTemplate(
                                 timeText: c.createdAt.toString().substring(0, 16),
                                 result: customTyped.da!,
-                                hints: _daHints(customTyped.da!),
+                                hints: daliurenDuanKeHints(customTyped.da!),
                               )
                         : (result != null)
                             ? LiuyaoScreenshotTemplate(
@@ -1013,115 +1056,42 @@ class _CasePageState extends State<CasePage> {
                               )
                             : const SizedBox.shrink(),
               ),
+              ),
             ],
           ),
         ),
         ),
         ), // Padding
       ),
-    ).whenComplete(sheetCtrl.dispose);
+    ).whenComplete(() {
+      caseTemplateVisible.dispose();
+      sheetCtrl.dispose();
+    });
   }
 
-  /// 复制排盘结果文本到剪贴板（六爻/梅花/八字）
+  /// 复制排盘结果文本到剪贴板（五种术数统一由 result_text 生成）
   void _copyCaseResult(BuildContext ctx, CaseModel c) {
-    PaipanResult? result;
-    BaziResult? baziResult;
-    try {
-      result = PaipanResult.fromJson(
-          jsonDecode(c.paipanData) as Map<String, dynamic>);
-    } catch (_) {
-      try {
-        baziResult = BaziResult.fromJson(
-            jsonDecode(c.paipanData) as Map<String, dynamic>);
-      } catch (_) {}
-    }
-
-    final sb = StringBuffer();
-    if (baziResult != null) {
-      final r = baziResult;
-      sb.writeln('【落·乾坤】八字排盘结果');
-      sb.writeln('━━━━━━━━━━━━━━');
-      sb.writeln('出生：${r.birth.year}/${r.birth.month}/${r.birth.day} '
-          '${r.birth.hour}:${r.birth.minute.toString().padLeft(2, '0')}');
-      sb.writeln('性别：${r.isMale ? "男" : "女"}');
-      sb.writeln('━━━━━━━━━━━━━━');
-      sb.writeln('年柱：${r.yearZhu.ganZhi}  ${r.yearZhu.wuXing}');
-      sb.writeln('月柱：${r.monthZhu.ganZhi}  ${r.monthZhu.wuXing}');
-      sb.writeln('日柱：${r.dayZhu.ganZhi}  ${r.dayZhu.wuXing}');
-      sb.writeln('时柱：${r.hourZhu.ganZhi}  ${r.hourZhu.wuXing}');
-      sb.writeln('━━━━━━━━━━━━━━');
-      if (r.wuXingWangShuai.isNotEmpty) {
-        sb.writeln('五行旺衰：');
-        sb.writeln(r.wuXingWangShuai.entries
-            .map((e) => '${e.key}: ${e.value}')
-            .join(' · '));
-      }
-      if (r.daYun.isNotEmpty) {
-        sb.writeln('━━━━━━━━━━━━━━');
-        sb.writeln('大运：${r.daYun.map((d) => '${d.ganZhi}(${d.startAge}岁起)').join('，')}');
-      }
-      if (r.liuNian != null) {
-        sb.writeln('流年：${r.liuNian}');
-      }
-    } else if (result != null) {
-      final wxCN = <WuXing, String>{
-        WuXing.jin: '金', WuXing.mu: '木', WuXing.shui: '水',
-        WuXing.huo: '火', WuXing.tu: '土',
-      };
-      final bn = guaNameCN[result.benGua.name] ?? result.benGua.name.name;
-      final bg = guaGongCN[result.benGua.gong] ?? '';
-      final bw = wxCN[result.benGua.wuXing] ?? '';
-      final timeStr =
-          '${result.paipanTime.year}/${result.paipanTime.month}/${result.paipanTime.day} '
-          '${result.paipanTime.hour}:${result.paipanTime.minute.toString().padLeft(2, '0')}';
-      final yaosStr = result.benGua.yaos
-          .map((y) => '${y.positionName}爻 '
-              '${y.yinYang == YaoYinYang.yang ? '———' : '— —'}'
-              '${y.isMoving ? ' ⚡动' : ''}')
-          .toList()
-          .reversed
-          .join('\n');
-      sb.writeln('【落·乾坤】排盘结果');
-      sb.writeln('━━━━━━━━━━━━━━');
-      sb.writeln('卦名：$bn');
-      sb.writeln('宫位：$bg宫 · 五行 $bw');
-      sb.writeln('方式：${methodToCN(c.method)}');
-      sb.writeln('时间：$timeStr');
-      sb.writeln('━━━━━━━━━━━━━━');
-      sb.writeln(yaosStr);
-      if (result.bianGua != null) {
-        final bn2 = guaNameCN[result.bianGua!.name] ?? result.bianGua!.name.name;
-        sb.writeln('━━━━━━━━━━━━━━');
-        sb.writeln('▸ 变卦：$bn2');
-      }
-      if (result.huGua != null) {
-        final bn3 = guaNameCN[result.huGua!.name] ?? result.huGua!.name.name;
-        sb.writeln('▸ 互卦：$bn3');
-      }
-    } else {
-      // 小六壬/大六壬等自定义排盘：复制其结构化摘要
-      final custom = _tryParseCustomPaipan(c.paipanData);
-      if (custom != null) {
-        sb.writeln('【落·乾坤】$custom');
-      }
-    }
-    sb.writeln('━━━━━━━━━━━━━━');
-    sb.writeln('—— 来自「落·乾坤」');
-
-    Clipboard.setData(ClipboardData(text: sb.toString()));
+    Clipboard.setData(ClipboardData(text: buildCaseResultText(c)));
     Logger.instance.info('卦例详情', '复制排盘结果: ${c.title}');
     if (ctx.mounted) {
       ScaffoldMessenger.of(ctx).showSnackBar(
-        const SnackBar(content: Text('排盘结果已复制到剪贴板'),
-            duration: Duration(seconds: 2)),
+        const SnackBar(
+          content: Text('排盘结果已复制到剪贴板'),
+          duration: Duration(seconds: 2),
+        ),
       );
     }
   }
 
   /// 截取卦例详情模板并保存图片（浮窗预览 → 文件名编辑 → 选择目录 → 写入）
   Future<void> _saveCaseImage(GlobalKey key, BuildContext ctx,
-      {required String guaName}) async {
+      {required String guaName,
+      ValueNotifier<bool>? templateVisible}) async {
+    if (templateVisible?.value ?? false) return;
+    templateVisible?.value = true;
     try {
+      // 等待按需构建的截图模板完成布局
+      await WidgetsBinding.instance.endOfFrame;
       final boundary = key.currentContext?.findRenderObject()
           as RenderRepaintBoundary?;
       if (boundary == null) {
@@ -1132,11 +1102,8 @@ class _CasePageState extends State<CasePage> {
         }
         return;
       }
-      final image = await boundary.toImage(pixelRatio: 3.0);
-      final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
-      if (byteData == null) return;
-      final pngBytes = byteData.buffer.asUint8List();
-      if (!ctx.mounted) return;
+      final pngBytes = await captureBoundaryPng(boundary);
+      if (pngBytes == null || !ctx.mounted) return;
       final savedPath = await saveImageWithDialog(
         context: ctx,
         pngBytes: pngBytes,
@@ -1154,6 +1121,8 @@ class _CasePageState extends State<CasePage> {
           SnackBar(content: Text('保存图片失败: $e')),
         );
       }
+    } finally {
+      templateVisible?.value = false;
     }
   }
 
@@ -1675,36 +1644,6 @@ class _CasePageState extends State<CasePage> {
     );
   }
 
-  Widget _buildTiYongDetail(PaipanResult result, Color t, bool isDark) {
-    // 梅花体用：动爻所在卦为用、另一卦为体（旧实现用「卦五行 vs 世爻地支五行」，
-    // 既非梅花规则也不适用于六爻，属误用，已改为调用梅花引擎的正式实现）
-    final relation = MeihuaEngine.getTiYong(result);
-    final bianRelation = MeihuaEngine.getBianTiYong(result);
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHigh.withAlpha(200),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('体用生克', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: t)),
-          const SizedBox(height: 8),
-          Text(relation, style: TextStyle(fontSize: 13, height: 1.6, color: t)),
-          if (result.bianGua != null) ...[
-            const SizedBox(height: 6),
-            Text(bianRelation, style: TextStyle(fontSize: 13, height: 1.6, color: t)),
-          ],
-        ],
-      ),
-    );
-  }
-
-
   /// 编辑卦例对话框
   void _showEditDialog(BuildContext context, CaseModel c) {
     final titleCtl = TextEditingController(text: c.title);
@@ -1977,6 +1916,18 @@ const kDefaultBaziSystemPrompt = '你是八字命理专家，根据排盘信息�
     '正式结果要详细清晰有条理，直接输出全文，不要附加任何包裹标记；'
     '不同要点逐行输出，禁止挤在一行。';
 
+/// 默认 AI 系统提示词（小六壬）
+const kDefaultXiaoLiuRenSystemPrompt = '你是精通小六壬（六掌诀）的解卦专家。'
+    '直接根据落位掌诀、起课月日时与象义分析即可，不要冗长思考、不要复述排盘数据。'
+    '正式结果要详细清晰有条理，直接输出全文，不要附加任何包裹标记；'
+    '不同要点逐行输出，禁止挤在一行。';
+
+/// 默认 AI 系统提示词（大六壬）
+const kDefaultDaLiuRenSystemPrompt = '你是精通大六壬（三式之一）的解卦专家。'
+    '直接根据四课、三传、天将、贵人、月将加时分析即可，不要冗长思考、不要复述排盘数据。'
+    '正式结果要详细清晰有条理，直接输出全文，不要附加任何包裹标记；'
+    '不同要点逐行输出，禁止挤在一行。';
+
 /// AI 模块（卦例详情弹窗中的解卦 / 追问区）
 
 class _AiChatSection extends StatefulWidget {
@@ -2184,12 +2135,11 @@ class _AiChatSectionState extends State<_AiChatSection> {
       _showToast('请先在设置中启用 AI 解卦');
       return;
     }
-    final isBazi = widget.caseModel.caseType == CaseType.bazi;
     // 中文系统提示：支持用户自定义（设置页 AI 配置 → 提示词模板），
-    // 留空时使用内置默认模板（精心调优过的提示词）。
+    // 留空时按术数类型使用内置默认模板。
     var systemPrompt = sp.aiSystemPrompt.isNotEmpty
         ? sp.aiSystemPrompt
-        : (isBazi ? kDefaultBaziSystemPrompt : kDefaultLiuyaoSystemPrompt);
+        : _defaultSystemPrompt();
     // 注入占问信息：让 AI 优先解析原卦，再结合占问对象/事件分析
     final askParts = <String>[
       if (widget.caseModel.askObject != null &&
@@ -2224,218 +2174,84 @@ class _AiChatSectionState extends State<_AiChatSection> {
     );
   }
 
+  /// 按术数类型选择默认系统提示词
+  String _defaultSystemPrompt() {
+    switch (widget.caseModel.caseType) {
+      case CaseType.bazi:
+        return kDefaultBaziSystemPrompt;
+      case CaseType.xiaoliuren:
+        return kDefaultXiaoLiuRenSystemPrompt;
+      case CaseType.daliuren:
+        return kDefaultDaLiuRenSystemPrompt;
+      case CaseType.liuyao:
+      case CaseType.meihua:
+        return kDefaultLiuyaoSystemPrompt;
+    }
+  }
+
+  /// 按术数类型选择追问系统提示词
+  String _followUpSystemPrompt() {
+    const tail = '直接回答问题，不要冗长思考、不要复述排盘数据、不要讨论自己的输出方式；'
+        '回答详细清晰有条理，直接输出全文，不要附加任何包裹标记；'
+        '不同要点逐行输出，禁止挤在一行。';
+    switch (widget.caseModel.caseType) {
+      case CaseType.bazi:
+        return '你是八字命理专家，下面是对同一命盘的连续讨论。$tail';
+      case CaseType.xiaoliuren:
+        return '你是小六壬（六掌诀）解卦专家，下面是对同一课式的连续讨论。$tail';
+      case CaseType.daliuren:
+        return '你是大六壬（三式之一）解卦专家，下面是对同一课式的连续讨论。$tail';
+      case CaseType.liuyao:
+      case CaseType.meihua:
+        return '你是六爻/梅花解卦专家，下面是对同一卦象的连续讨论。$tail';
+    }
+  }
+
   String _buildPromptForType() {
-    if (widget.caseModel.caseType == CaseType.bazi) {
-      return _buildBaziPrompt();
+    final c = widget.caseModel;
+    switch (c.caseType) {
+      case CaseType.bazi:
+        return _buildBaziPrompt();
+      case CaseType.xiaoliuren:
+        final r = parseXiaoLiuRenResult(c.paipanData);
+        return AiService().buildJieGuaPrompt(
+            r != null ? buildXiaoLiuRenInfoText(r) : _fallbackCaseInfo(c));
+      case CaseType.daliuren:
+        final r = parseDaLiuRenResult(c.paipanData);
+        return AiService()
+            .buildJieGuaPrompt(r != null ? buildDaLiuRenInfoText(r) : _fallbackCaseInfo(c));
+      case CaseType.liuyao:
+      case CaseType.meihua:
+        PaipanResult? r;
+        try {
+          r = PaipanResult.fromJson(
+              jsonDecode(c.paipanData) as Map<String, dynamic>);
+        } catch (_) {}
+        if (r != null) {
+          return AiService().buildJieGuaPrompt(buildPaipanInfoText(r));
+        }
+        return AiService().buildJieGuaPrompt(_fallbackCaseInfo(c));
     }
-    // 六爻/梅花：把排盘 JSON 解析为中文描述再发给 AI
-    // （不传英文键 JSON 原文，模型才能直接读懂排盘信息）
-    String cnInfo;
-    try {
-      final r = PaipanResult.fromJson(
-          jsonDecode(widget.caseModel.paipanData) as Map<String, dynamic>);
-      cnInfo = _buildPaipanTextCN(r);
-    } catch (_) {
-      // 小六壬/大六壬等自定义排盘：用摘要作为 AI 上下文
-      final custom = _customPaipanText(widget.caseModel.paipanData);
-      cnInfo = custom.isNotEmpty
-          ? custom
-          : '卦名：${widget.caseModel.guaName}（${widget.caseModel.guaGong}宫）\n'
-              '起卦方式：${widget.caseModel.method}';
-    }
-    return AiService().buildJieGuaPrompt(cnInfo);
   }
 
-  /// 把排盘结果格式化为中文文本（复用"复制结果"的格式化逻辑），
-  /// 供 AI 解卦提示词使用——避免把英文键的 JSON 原文发给模型。
-  /// 小六壬/大六壬自定义排盘摘要（AI 解卦上下文）
-  String _customPaipanText(String? paipanData) {
-    final map = decodeCustomPaipanJson(paipanData);
-    if (map == null) return '';
-    try {
-      if (map.containsKey('xiaoLiuRen')) {
-        final r = map['xiaoLiuRen'] as Map<String, dynamic>;
-        final pos = r['resultPos'] as int? ?? 0;
-        const names = ['大安', '留连', '速喜', '赤口', '小吉', '空亡'];
-        final name = pos >= 0 && pos < names.length ? names[pos] : '?';
-        return '小六壬：落位$name　起课${r['month'] ?? '?'}月${r['day'] ?? '?'}日'
-            '　${r['method'] ?? ''}';
-      }
-      if (map.containsKey('daLiuRen')) {
-        final r = map['daLiuRen'] as Map<String, dynamic>;
-        final shang = (r['siKeShang'] ?? r['siKe']) as List?;
-        final xia = r['siKeXia'] as List?;
-        final siKe = (shang == null)
-            ? ''
-            : [
-                for (var i = 0; i < shang.length; i++)
-                  '${i + 1}课 ${shang[i]}'
-                      '${(xia != null && i < xia.length) ? '/${xia[i]}' : ''}'
-              ].join('　');
-        final shiYong = (r['shiYong'] as List?)?.join('→') ?? '';
-        final chuanFa = r['chuanFa'] ?? '';
-        final shunBu = r['shunBu'];
-        final gui = r['guiRen'] ?? '';
-        final guiGong = r['guiRenGong'] ?? '';
-        return '大六壬：四课$siKe\n'
-            '三传$shiYong（取传：$chuanFa）\n'
-            '贵人$gui${guiGong.isNotEmpty ? '（临$guiGong位' : ''}'
-            '${shunBu != null ? '，天将${shunBu == true ? '顺布' : '逆布'}）' : '）'}\n'
-            '月将${r['yueJiangZhi'] ?? ''}';
-      }
-    } catch (_) {}
-    return '';
-  }
-
-  String _buildPaipanTextCN(PaipanResult result) {    const wxCN = <WuXing, String>{
-      WuXing.jin: '金', WuXing.mu: '木', WuXing.shui: '水',
-      WuXing.huo: '火', WuXing.tu: '土',
-    };
-    const lqCN = <LiuQin, String>{
-      LiuQin.parent: '父母', LiuQin.brother: '兄弟', LiuQin.officer: '官鬼',
-      LiuQin.wife: '妻财', LiuQin.child: '子孙', LiuQin.none: '',
-    };
-    final bn = guaNameCN[result.benGua.name] ?? result.benGua.name.name;
-    final bg = guaGongCN[result.benGua.gong] ?? '';
-    final bw = wxCN[result.benGua.wuXing] ?? '';
-    final timeStr = '${result.paipanTime.year}年${result.paipanTime.month}月'
-        '${result.paipanTime.day}日 ${result.paipanTime.hour}:'
-        '${result.paipanTime.minute.toString().padLeft(2, '0')}';
-    final sb = StringBuffer();
-    sb.writeln('本卦：$bn（$bg宫，五行$bw）');
-    sb.writeln('起卦方式：${methodToCN(result.method)}');
-    sb.writeln('起卦时间：$timeStr');
-    sb.writeln('六爻排盘（自下而上）：');
-    for (final y in result.benGua.yaos.reversed) {
-      final line = y.yinYang == YaoYinYang.yang ? '———' : '— —';
-      final parts = <String>['${y.positionName}爻 $line'];
-      if (y.isMoving) parts.add('动');
-      if (y.liuQin != LiuQin.none) parts.add(lqCN[y.liuQin] ?? '');
-      if (y.liuShen != null) parts.add(liuShenCN[y.liuShen] ?? '');
-      if (y.wangShuai != null) parts.add(y.wangShuai!.label);
-      if (y.isShi) parts.add('世');
-      if (y.isYing) parts.add('应');
-      if (y.isKongWang) parts.add('旬空');
-      if (y.isYuePo) parts.add('月破');
-      if (y.isRiPo) parts.add('日破');
-      if (y.isAnDong) parts.add('暗动');
-      if (y.huaJinTui != null) parts.add(y.huaJinTui!.label);
-      if (y.naYin != null) parts.add('纳音${y.naYin}');
-      if (y.shenSha.isNotEmpty) parts.add('神煞${y.shenSha.join("、")}');
-      sb.writeln('  ${parts.join(' ')}');
-    }
-    if (result.bianGua != null) {
-      final bian = result.bianGua!;
-      final bn2 = guaNameCN[bian.name] ?? bian.name.name;
-      final bg2 = guaGongCN[bian.gong] ?? '';
-      sb.writeln('变卦：$bn2（$bg2宫；变卦六亲以本卦之宫论）');
-      sb.writeln('变卦六爻（自下而上）：');
-      for (final y in bian.yaos.reversed) {
-        final line = y.yinYang == YaoYinYang.yang ? '———' : '— —';
-        final parts = <String>['${y.positionName}爻 $line'];
-        if (y.isMoving) parts.add('动');
-        if (y.liuQin != LiuQin.none) parts.add(lqCN[y.liuQin] ?? '');
-        if (y.isShi) parts.add('世');
-        if (y.isYing) parts.add('应');
-        sb.writeln('  ${parts.join(' ')}');
-      }
-      // 动爻化出关系（如「官鬼化父母」）：取本卦动爻与变卦同位爻
-      final huaLines = <String>[];
-      for (var i = 0; i < result.benGua.yaos.length; i++) {
-        final by = result.benGua.yaos[i];
-        if (!by.isMoving) continue;
-        final a = lqCN[by.liuQin] ?? '';
-        final b = lqCN[bian.yaos[i].liuQin] ?? '';
-        if (a.isEmpty && b.isEmpty) continue;
-        huaLines.add('${by.positionName}爻 $a化$b');
-      }
-      if (huaLines.isNotEmpty) sb.writeln('动爻化出：${huaLines.join('；')}');
-    }
-    if (result.huGua != null) {
-      final bn3 = guaNameCN[result.huGua!.name] ?? result.huGua!.name.name;
-      sb.writeln('互卦：$bn3');
-    }
-    // 梅花易数结果无纳甲/六亲：补体用分析（本卦体用 + 变卦体用）
-    final isMeihua = result.benGua.yaos.every((y) => y.liuQin == LiuQin.none);
-    if (isMeihua) {
-      sb.writeln(MeihuaEngine.getTiYong(result));
-      if (result.bianGua != null) sb.writeln(MeihuaEngine.getBianTiYong(result));
-    }
-    if (result.monthGanZhi != null) sb.writeln('月令（月建）：${result.monthGanZhi}');
-    if (result.dayGanZhi != null) sb.writeln('日辰：${result.dayGanZhi}');
-    if (result.kongWang != null && result.kongWang!.isNotEmpty) {
-      sb.writeln('旬空：${result.kongWang!.join('、')}');
-    }
-    if (result.shenSha.isNotEmpty) {
-      sb.writeln('神煞（按日辰）：${result.shenSha.join('、')}');
-    }
-    if (result.naYin != null) {
-      sb.writeln('世爻纳音：${result.naYin}');
-    }
-    return sb.toString();
-  }
+  String _fallbackCaseInfo(CaseModel c) =>
+      '卦名：${c.guaName}${c.guaGong.isNotEmpty ? '（${c.guaGong}）' : ''}\n'
+      '起卦方式：${methodToCN(c.method)}';
 
   /// 构建八字提示词：从 paipanData 解析完整四柱/五行/十神/大运。
   /// 不再用 guaName（实为年柱）/ guaGong（实为日柱）占位。
   String _buildBaziPrompt() {
+    final c = widget.caseModel;
     try {
       final r = BaziResult.fromJson(
-        jsonDecode(widget.caseModel.paipanData) as Map<String, dynamic>,
-      );
-      final sb = StringBuffer('【八字排盘信息】\n');
-      sb.writeln('出生时间：${r.birth.toLocal()}');
-      sb.writeln('性别：${r.isMale ? '男' : '女'}');
-      sb.writeln('四柱：');
-      sb.writeln('  年柱 ${r.yearZhu.ganZhi}（${r.yearZhu.wuXing}）');
-      sb.writeln('  月柱 ${r.monthZhu.ganZhi}（${r.monthZhu.wuXing}）');
-      sb.writeln('  日柱 ${r.dayZhu.ganZhi}（${r.dayZhu.wuXing}，日元）');
-      sb.writeln('  时柱 ${r.hourZhu.ganZhi}（${r.hourZhu.wuXing}）');
-      if (r.wuXingCounts.isNotEmpty) {
-        sb.write('五行统计：');
-        for (final e in r.wuXingCounts.entries) {
-          sb.write('${e.key} ${e.value}  ');
-        }
-        sb.writeln();
-      }
-      if (r.wuXingWangShuai.isNotEmpty) {
-        sb.write('五行旺衰：');
-        for (final e in r.wuXingWangShuai.entries) {
-          sb.write('${e.key}${e.value}  ');
-        }
-        sb.writeln();
-      }
-      if (r.shiShenMap.isNotEmpty) {
-        sb.write('十神：');
-        final labels = r.shiShenMap.entries
-            .where((e) => e.key != '日主')
-            .map((e) => e.key.contains(':')
-                ? '${e.key.split(':')[1]}(${e.value})'
-                : '${e.key}(${e.value})');
-        for (final s in labels) {
-          sb.write('$s  ');
-        }
-        sb.writeln();
-      }
-      if (r.daYun.isNotEmpty) {
-        sb.write('大运：');
-        for (final d in r.daYun) {
-          sb.write('${d.startAge}岁${d.ganZhi}  ');
-        }
-        sb.writeln();
-      }
-      if (r.liuNian != null && r.liuNian!.isNotEmpty) {
-        sb.writeln('流年：${r.liuNian}');
-      }
-      sb.writeln('\n请直接分析此八字（包括五行喜忌、十神、大运走势等），'
-          '不要冗长思考、不要复述排盘数据、不要讨论自己的输出方式。');
-      sb.writeln('【输出格式】直接输出正式结果全文，不要附加任何包裹标记；');
-      sb.writeln('不同要点逐行输出，禁止挤在一行。');
-      return sb.toString();
-    } catch (e) {
-      // 旧数据解析失败时降级为简要信息（不再把年柱/日柱当卦名占位）
-      return '【八字排盘信息】\n'
-          '四柱：年柱${widget.caseModel.guaName} / 日柱${widget.caseModel.guaGong}\n'
-          '排盘数据：${widget.caseModel.paipanData}\n\n'
+          jsonDecode(c.paipanData) as Map<String, dynamic>);
+      return '【八字排盘信息】\n${buildBaziInfoText(r)}\n\n'
+          '请直接分析此八字（包括五行喜忌、十神、大运走势等），'
+          '不要冗长思考、不要复述排盘数据、不要讨论自己的输出方式。\n'
+          '【输出格式】直接输出正式结果全文，不要附加任何包裹标记；\n'
+          '不同要点逐行输出，禁止挤在一行。';
+    } catch (_) {
+      return '【八字排盘信息】\n${_fallbackCaseInfo(c)}\n\n'
           '请直接分析此八字，不要冗长思考、不要复述排盘数据、不要讨论自己的输出方式；'
           '将正式结果（详细清晰有条理）直接输出全文，不要附加任何包裹标记；'
           '不同要点逐行输出，禁止挤在一行。';
@@ -2450,19 +2266,10 @@ class _AiChatSectionState extends State<_AiChatSection> {
       _showToast('请先在设置中启用 AI 解卦');
       return;
     }
-    final isBazi = widget.caseModel.caseType == CaseType.bazi;
-    // 追问提示词：支持用户自定义，留空使用内置
+    // 追问提示词：支持用户自定义，留空按术数类型使用内置
     var systemPrompt = sp.aiSystemPrompt.isNotEmpty
         ? sp.aiSystemPrompt
-        : (isBazi
-            ? '你是八字命理专家，下面是对同一命盘的连续讨论。'
-                '直接回答问题，不要冗长思考、不要复述排盘数据、不要讨论自己的输出方式；'
-                '回答详细清晰有条理，直接输出全文，不要附加任何包裹标记；'
-                '不同要点逐行输出，禁止挤在一行。'
-            : '你是六爻/梅花解卦专家，下面是对同一卦象的连续讨论。'
-                '直接回答问题，不要冗长思考、不要复述排盘数据、不要讨论自己的输出方式；'
-                '回答详细清晰有条理，直接输出全文，不要附加任何包裹标记；'
-                '各爻逐行输出；不同要点换行，禁止挤在一行。');
+        : _followUpSystemPrompt();
     // 注入占问信息（追问同样结合占问背景）
     final askParts = <String>[
       if (widget.caseModel.askObject != null &&
@@ -3544,11 +3351,8 @@ class _AiChatSectionState extends State<_AiChatSection> {
       final boundary =
           key.currentContext?.findRenderObject() as RenderRepaintBoundary?;
       if (boundary == null) return;
-      final image = await boundary.toImage(pixelRatio: 3.0);
-      final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
-      if (byteData == null) return;
-      final pngBytes = byteData.buffer.asUint8List();
-      if (!mounted) return;
+      final pngBytes = await captureBoundaryPng(boundary);
+      if (pngBytes == null || !mounted) return;
       final savedPath = await saveImageWithDialog(
         context: context,
         pngBytes: pngBytes,

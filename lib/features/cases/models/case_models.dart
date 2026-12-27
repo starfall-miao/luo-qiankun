@@ -6,6 +6,8 @@ import '../../paipan/models/gua_model.dart';
 // 此处再导出，既有 import 方无需改动。
 export '../../paipan/models/gua_model.dart' show guaNameCN, guaNameToCN;
 import '../../paipan/models/bazi_models.dart';
+import '../../paipan/engines/xiaoliuren_engine.dart';
+import '../../paipan/engines/daliuren_engine.dart';
 
 /// 起卦方式中文映射
 const methodCN = <String, String>{
@@ -262,6 +264,64 @@ class CaseModel {
       askEvent: askEvent,
       tags: tags ?? ['八字'],
       caseType: CaseType.bazi,
+      createdAt: now,
+      updatedAt: now,
+    );
+  }
+
+  /// 从小六壬结果创建卦例（与六爻保存字段对齐）
+  factory CaseModel.fromXiaoLiuRenResult({
+    required XiaoLiuRenResult result,
+    required String title,
+    String? notes,
+    String? duanYu,
+    String? askObject,
+    String? askEvent,
+    List<String>? tags,
+  }) {
+    final now = DateTime.now();
+    return CaseModel(
+      id: now.millisecondsSinceEpoch,
+      title: title,
+      guaName: result.resultPalm.name,
+      guaGong: result.resultPalm.element,
+      method: '小六壬（${result.method}）',
+      paipanData: jsonEncode({'xiaoLiuRen': result.toJson()}),
+      notes: notes,
+      duanYu: duanYu,
+      askObject: askObject,
+      askEvent: askEvent,
+      tags: tags ?? const [],
+      caseType: CaseType.xiaoliuren,
+      createdAt: now,
+      updatedAt: now,
+    );
+  }
+
+  /// 从大六壬结果创建卦例（与六爻保存字段对齐）
+  factory CaseModel.fromDaLiuRenResult({
+    required DaLiuRenResult result,
+    required String title,
+    String? notes,
+    String? duanYu,
+    String? askObject,
+    String? askEvent,
+    List<String>? tags,
+  }) {
+    final now = DateTime.now();
+    return CaseModel(
+      id: now.millisecondsSinceEpoch,
+      title: title,
+      guaName: '大六壬',
+      guaGong: result.chuChuan,
+      method: '大六壬（${result.method}）',
+      paipanData: jsonEncode({'daLiuRen': result.toJson()}),
+      notes: notes,
+      duanYu: duanYu,
+      askObject: askObject,
+      askEvent: askEvent,
+      tags: tags ?? const [],
+      caseType: CaseType.daliuren,
       createdAt: now,
       updatedAt: now,
     );

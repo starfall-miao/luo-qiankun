@@ -8,7 +8,7 @@
 
 一枚硬币，一部手机，随时随地起卦问事。
 
-**v1.2.0**
+**v1.3.0**
 
 [![全平台编译](https://github.com/starfall-miao/luo-qiankun/actions/workflows/build-apk.yml/badge.svg)](https://github.com/starfall-miao/luo-qiankun/actions/workflows/build-apk.yml)
 
@@ -86,7 +86,7 @@
 
 | 平台 | 产物 | 说明 |
 |---|---|---|
-| 📱 Android | `luo-qiankun-v1.2.0-beta.<构建号>-android-universal.apk` | 已签名通用包，含全部架构 |
+| 📱 Android | `luo-qiankun-v1.3.0-beta.<构建号>-android-universal.apk` | 已签名通用包，含全部架构 |
 | 📱 Android | `...-android-arm64-v8a.apk` / `...-android-armeabi-v7a.apk` / `...-android-x86_64.apk` | 单架构拆分包，**体积更小**，按机型选用 |
 | 📲 iOS | `...-ios.ipa` | 自签名，可 sideload（需信任开发者） |
 | 🪟 Windows | `...-windows-x64.zip` | 含 VC++ 运行时 |

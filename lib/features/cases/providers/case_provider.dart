@@ -17,12 +17,17 @@ class CaseProvider extends ChangeNotifier {
 
   List<CaseModel> get cases {
     if (_searchQuery.isEmpty) return List.unmodifiable(_cases);
+    final q = _searchQuery;
     return _cases.where((c) =>
-      c.title.contains(_searchQuery) ||
-      c.guaName.contains(_searchQuery) ||
-      (c.notes?.contains(_searchQuery) ?? false) ||
-      (c.askEvent?.contains(_searchQuery) ?? false) ||
-      c.tags.any((t) => t.contains(_searchQuery))
+      c.title.contains(q) ||
+      c.guaName.contains(q) ||
+      c.guaGong.contains(q) ||
+      c.method.contains(q) ||
+      methodToCN(c.method).contains(q) ||
+      (c.notes?.contains(q) ?? false) ||
+      (c.askObject?.contains(q) ?? false) ||
+      (c.askEvent?.contains(q) ?? false) ||
+      c.tags.any((t) => t.contains(q))
     ).toList();
   }
 

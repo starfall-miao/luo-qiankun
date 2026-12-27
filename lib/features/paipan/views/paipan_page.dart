@@ -10,8 +10,8 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/theme_provider.dart';
 import '../../../core/ui/app_ui.dart';
 import '../../../core/utils/logger.dart';
-import '../../../core/utils/dialog_utils.dart';
 import '../../../shared/widgets/gua_screenshot_template.dart';
+import '../../../shared/widgets/screenshot_utils.dart';
 import '../../../shared/widgets/save_image_dialog.dart';
 import '../../calendar/views/calendar_picker_dialog.dart';
 import '../../reference/data/reference_data.dart';
@@ -19,8 +19,11 @@ import '../../reference/data/bazi_reference_data.dart';
 import '../../settings/settings_provider.dart';
 import '../providers/paipan_provider.dart';
 import '../providers/bazi_provider.dart';
-import '../../cases/providers/case_provider.dart';
 import '../../cases/models/case_models.dart';
+import '../../cases/widgets/save_case_dialog.dart';
+import '../utils/result_text.dart';
+import '../widgets/result_common.dart';
+import '../widgets/meihua_widgets.dart';
 import '../engines/liuyao_engine.dart';
 import '../engines/meihua_engine.dart';
 import '../models/paipan_result.dart';
@@ -58,6 +61,9 @@ class _PaipanPageState extends State<PaipanPage> with SingleTickerProviderStateM
   bool _isLoading = false;
   late final AnimationController _animCtrl;
   late final Animation<double> _fadeAnim;
+  // 截图模板按需构建：只有点「保存图片」时才构建屏幕外模板
+  bool _showTemplate = false;
+  bool _savingImage = false;
 
   @override
   void initState() {
@@ -165,25 +171,33 @@ class _PaipanPageState extends State<PaipanPage> with SingleTickerProviderStateM
               builder: (ctx, constraints) {
                 final width = constraints.maxWidth;
                 final horizontalPadding = width >= 600 ? 32.0 : 16.0;
-                final content = _tabIndex == 0
-                    ? _liuyaoContent(context, pr, p, t, b, c, isDark)
-                    : _tabIndex == 1
-                        ? _meihuaContent(context, pr, p, t, b, c, isDark)
-                        : _tabIndex == 2
-                            ? const BaziPage()
-                            : _tabIndex == 3
-                                ? const XiaoLiuRenPage()
-                                : const DaLiuRenPage();
-                return SingleChildScrollView(
-                  padding: EdgeInsets.fromLTRB(
-                      horizontalPadding, 12, horizontalPadding, 36),
-                  child: Center(
-                    // 桌面宽屏时限制最大宽度，避免文字行过长影响阅读
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 960),
-                      child: content,
-                    ),
-                  ),
+                // 五种术数全部保留在树上（IndexedStack）：切换术数时
+                // 小六壬/大六壬/八字的输入与结果不再丢失。
+                Widget scrollWrap(Widget child) => SingleChildScrollView(
+                      padding: EdgeInsets.fromLTRB(
+                          horizontalPadding, 12, horizontalPadding, 36),
+                      child: Center(
+                        // 桌面宽屏时限制最大宽度，避免文字行过长影响阅读
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 960),
+                          child: child,
+                        ),
+                      ),
+                    );
+                final views = [
+                  scrollWrap(_liuyaoContent(context, pr, p, t, b, c, isDark)),
+                  scrollWrap(_meihuaContent(context, pr, p, t, b, c, isDark)),
+                  scrollWrap(const BaziPage()),
+                  scrollWrap(const XiaoLiuRenPage()),
+                  scrollWrap(const DaLiuRenPage()),
+                ];
+                return IndexedStack(
+                  index: _tabIndex,
+                  children: [
+                    // 非当前术数暂停动画 ticker（光标闪烁/动画控制器），减少无谓重绘
+                    for (var i = 0; i < views.length; i++)
+                      TickerMode(enabled: i == _tabIndex, child: views[i]),
+                  ],
                 );
               },
             ),
@@ -298,55 +312,32 @@ class _PaipanPageState extends State<PaipanPage> with SingleTickerProviderStateM
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-          // ── 装饰标题 ──
-          Container(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            margin: const EdgeInsets.only(bottom: 12),
-            decoration: BoxDecoration(
-              border: Border(bottom: BorderSide(color: p.withAlpha(60))),
-            ),
-            child: Row(
-              children: [
-                Text('☯ ', style: TextStyle(fontSize: 18, color: p)),
-                Text('六爻纳甲 · 排盘结果',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: t)),
-              ],
-            ),
+          // ── 结果标题（与其余术数统一）──
+          const ResultHeader(
+            title: '六爻纳甲 · 排盘结果',
+            icon: Icons.explore_outlined,
           ),
           // ── 月令/日令/空亡/神煞信息 ──
-          Container(
-            padding: const EdgeInsets.all(8),
-            margin: const EdgeInsets.only(bottom: 8),
-            decoration: BoxDecoration(
-              color: p.withAlpha(12),
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: p.withAlpha(30)),
-            ),
-            // 标签较多（月/日/空/煞/音）时用 Wrap 换行，避免窄屏溢出
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 4,
-              children: [
-                if (pr.liuyaoResult!.monthGanZhi != null)
-                  _dateTag('月', pr.liuyaoResult!.monthGanZhi!, p, t),
-                if (pr.liuyaoResult!.dayGanZhi != null)
-                  _dateTag('日', pr.liuyaoResult!.dayGanZhi!, p, t),
-                if (pr.liuyaoResult!.kongWang != null)
-                  _dateTag('空', '旬空: ${pr.liuyaoResult!.kongWang!.join(" ")}', p, t),
-                if (pr.liuyaoResult!.shenSha.isNotEmpty)
-                  _dateTag(
-                      '煞',
-                      pr.liuyaoResult!.shenSha
-                          .map((e) => e.split('（').first)
-                          .toSet()
-                          .join(' '),
-                      p,
-                      t),
-                if (pr.liuyaoResult!.naYin != null)
-                  _dateTag('音', '世纳音: ${pr.liuyaoResult!.naYin}', p, t),
-              ],
-            ),
-          ),
+          ResultInfoWrap(children: [
+            ResultTag(label: '方式', value: methodToCN(pr.liuyaoResult!.method)),
+            if (pr.liuyaoResult!.monthGanZhi != null)
+              ResultTag(label: '月', value: pr.liuyaoResult!.monthGanZhi!),
+            if (pr.liuyaoResult!.dayGanZhi != null)
+              ResultTag(label: '日', value: pr.liuyaoResult!.dayGanZhi!),
+            if (pr.liuyaoResult!.kongWang != null)
+              ResultTag(
+                  label: '空',
+                  value: '旬空: ${pr.liuyaoResult!.kongWang!.join(" ")}'),
+            if (pr.liuyaoResult!.shenSha.isNotEmpty)
+              ResultTag(
+                  label: '煞',
+                  value: pr.liuyaoResult!.shenSha
+                      .map((e) => e.split('（').first)
+                      .toSet()
+                      .join(' ')),
+            if (pr.liuyaoResult!.naYin != null)
+              ResultTag(label: '音', value: '世纳音: ${pr.liuyaoResult!.naYin}'),
+          ]),
           // ── 六爻三卦 ──
           LayoutBuilder(
             builder: (ctx2, constraints) {
@@ -396,69 +387,23 @@ class _PaipanPageState extends State<PaipanPage> with SingleTickerProviderStateM
             ),
           ],
           const SizedBox(height: 12),
-          // ── 操作按钮（2×2 四方格）──
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: TextButton.icon(
-                      onPressed: () => pr.clearLiuyao(),
-                      icon: const Icon(Icons.refresh, size: 16),
-                      label: const Text('清空排盘'),
-                      style: TextButton.styleFrom(foregroundColor: t.withAlpha(200)),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: TextButton.icon(
-                      onPressed: () => _shareResult(context, pr.liuyaoResult!),
-                      icon: const Icon(Icons.copy_outlined, size: 16),
-                      label: const Text('复制结果'),
-                      style: TextButton.styleFrom(foregroundColor: t.withAlpha(200)),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextButton.icon(
-                      onPressed: () => _saveCurrentResult(context, pr, pr.liuyaoResult!),
-                      icon: const Icon(Icons.bookmark_add_outlined, size: 16),
-                      label: const Text('保存卦例'),
-                      style: TextButton.styleFrom(foregroundColor: t.withAlpha(200)),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: TextButton.icon(
-                      onPressed: () => _saveImage(
-                        _liuyaoScreenshotKey,
-                        context,
-                        guaName: guaNameCN[lr.benGua.name] ??
-                            lr.benGua.name.name,
-                      ),
-                      icon: const Icon(Icons.image_outlined, size: 16),
-                      label: const Text('保存图片'),
-                      style: TextButton.styleFrom(foregroundColor: t.withAlpha(200)),
-                    ),
-                  ),
-                ],
-              ),
-            ],
+          ResultActionGrid(
+            onClear: () => pr.clearLiuyao(),
+            onCopy: () => _shareResult(context, pr.liuyaoResult!),
+            onSaveCase: () => _saveCurrentResult(context, pr.liuyaoResult!),
+            onSaveImage: () => _saveImage(
+              _liuyaoScreenshotKey,
+              context,
+              guaName: guaNameCN[lr.benGua.name] ?? lr.benGua.name.name,
+            ),
+            savingImage: _savingImage,
           ),
-          const SizedBox(height: 12),
-          Center(
-            child: Text('💡 保存为卦例后可在详情页使用 AI 解卦与人工断语',
-                style: TextStyle(fontSize: 12, color: t.withAlpha(150))),
-          ),
+          const ResultHint(),
 
-          // ── 截图专用紧凑模板（屏幕外，不影响页面显示；固定 400 宽+浅色国风）──
-          ScreenshotSource(
-            boundaryKey: _liuyaoScreenshotKey,
+          // ── 截图专用紧凑模板（屏幕外，按需构建）──
+          if (_showTemplate && _tabIndex == 0)
+            ScreenshotSource(
+              boundaryKey: _liuyaoScreenshotKey,
             child: LiuyaoScreenshotTemplate(
               timeText: formatCnTime(lr.paipanTime),
               infoTags: [
@@ -865,9 +810,18 @@ class _PaipanPageState extends State<PaipanPage> with SingleTickerProviderStateM
   /// 截图排盘结果并保存（浮窗预览 → 文件名编辑 → 选择目录 → 写入）
   ///
   /// [guaName]：卦名中文（如 乾为天），用于默认文件名 {卦名}_时间戳.png
-  Future<void> _saveImage(GlobalKey key, BuildContext ctx, {String? guaName}) async {
+  Future<void> _saveImage(GlobalKey key, BuildContext ctx,
+      {String? guaName}) async {
+    if (_savingImage) return;
+    setState(() {
+      _savingImage = true;
+      _showTemplate = true;
+    });
     try {
-      final boundary = key.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+      // 等待按需构建的截图模板完成布局
+      await WidgetsBinding.instance.endOfFrame;
+      final boundary =
+          key.currentContext?.findRenderObject() as RenderRepaintBoundary?;
       if (boundary == null) {
         if (ctx.mounted) {
           ScaffoldMessenger.of(ctx).showSnackBar(
@@ -876,11 +830,8 @@ class _PaipanPageState extends State<PaipanPage> with SingleTickerProviderStateM
         }
         return;
       }
-      final image = await boundary.toImage(pixelRatio: 3.0);
-      final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
-      if (byteData == null) return;
-      final pngBytes = byteData.buffer.asUint8List();
-      if (!ctx.mounted) return; // 截图/编码 await 后页面可能已销毁，避免跨 async 间隙使用 context
+      final pngBytes = await captureBoundaryPng(boundary);
+      if (pngBytes == null || !ctx.mounted) return;
 
       // 先弹出预览浮窗（可编辑文件名），点保存后才选择目录并写入
       final savedPath = await saveImageWithDialog(
@@ -889,7 +840,7 @@ class _PaipanPageState extends State<PaipanPage> with SingleTickerProviderStateM
         defaultFileName:
             guaName != null ? buildImageFileName(guaName) : null,
       );
-      if (savedPath == null) return; // 用户在浮窗或目录选择中取消，不写文件
+      if (savedPath == null) return;
       if (ctx.mounted) {
         ScaffoldMessenger.of(ctx).showSnackBar(
           SnackBar(content: Text('截图已保存: $savedPath')),
@@ -900,6 +851,13 @@ class _PaipanPageState extends State<PaipanPage> with SingleTickerProviderStateM
         ScaffoldMessenger.of(ctx).showSnackBar(
           SnackBar(content: Text('保存图片失败: $e')),
         );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _savingImage = false;
+          _showTemplate = false;
+        });
       }
     }
   }
@@ -1010,127 +968,31 @@ class _PaipanPageState extends State<PaipanPage> with SingleTickerProviderStateM
     );
   }
 
-  void _saveCurrentResult(BuildContext context, PaipanProvider pr, PaipanResult result, {CaseType? caseType}) {
+  void _saveCurrentResult(BuildContext context, PaipanResult result,
+      {CaseType? caseType}) {
     final guaNameStr = guaNameCN[result.benGua.name] ?? result.benGua.name.name;
-
-    // Dialog 让用户输入标题
-    final titleCtrl = TextEditingController(text: '$guaNameStr — ${methodToCN(result.method)}');
-    final notesCtrl = TextEditingController();
-    final askObjectCtrl = TextEditingController();
-    final askEventCtrl = TextEditingController();
-    // 断语已迁移到卦例详情页（人工断语编辑器），保存对话框不再提供断语输入
-    showDialog(
+    showSaveCaseDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('保存卦例'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: titleCtrl,
-              decoration: const InputDecoration(labelText: '标题', hintText: '为卦例取个名字'),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: askObjectCtrl,
-              decoration: const InputDecoration(labelText: '占问对象（可选）', hintText: '如：朋友 / 家人 / 工作 / 房贷'),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: askEventCtrl,
-              decoration: const InputDecoration(labelText: '占问事件（可选）', hintText: '如：是否应该换工作'),
-              maxLines: 2,
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: notesCtrl,
-              decoration: const InputDecoration(labelText: '备注（可选）', hintText: '补充说明'),
-              maxLines: 2,
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('取消')),
-          FilledButton(
-            onPressed: () {
-              if (titleCtrl.text.trim().isEmpty) return;
-              try {
-                final cm = CaseModel.fromPaipanResult(
-                  result: result,
-                  title: titleCtrl.text.trim(),
-                  notes: notesCtrl.text.trim().isEmpty ? null : notesCtrl.text.trim(),
-                  askObject: askObjectCtrl.text.trim().isEmpty ? null : askObjectCtrl.text.trim(),
-                  askEvent: askEventCtrl.text.trim().isEmpty ? null : askEventCtrl.text.trim(),
-                  caseType: caseType,
-                );
-                context.read<CaseProvider>().addCase(cm);
-                _log.info('保存卦例: ${cm.title}');
-                Navigator.pop(ctx);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('已保存到卦例库，可到卦例页查看详情和 AI 解卦'),
-                      duration: Duration(seconds: 3)),
-                );
-              } catch (e, st) {
-                _log.error('保存卦例失败', '$e\n$st');
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('保存卦例失败: $e')),
-                );
-              }
-            },
-            child: const Text('保存'),
-          ),
-        ],
+      defaultTitle: '$guaNameStr — ${methodToCN(result.method)}',
+      createCase: (input) => CaseModel.fromPaipanResult(
+        result: result,
+        title: input.title,
+        notes: input.notes,
+        askObject: input.askObject,
+        askEvent: input.askEvent,
+        caseType: caseType,
       ),
-    ).whenComplete(() => disposeDialogControllersLater(
-        [titleCtrl, notesCtrl, askObjectCtrl, askEventCtrl]));
+    );
   }
 
   void _shareResult(BuildContext ctx, PaipanResult result) {
-    final gongCN = <GuaGong, String>{
-      GuaGong.qian: '乾', GuaGong.dui: '兑', GuaGong.li: '离',
-      GuaGong.zhen: '震', GuaGong.xun: '巽', GuaGong.kan: '坎',
-      GuaGong.gen: '艮', GuaGong.kun: '坤',
-    };
-    final wxCN = <WuXing, String>{
-      WuXing.jin: '金', WuXing.mu: '木', WuXing.shui: '水', WuXing.huo: '火', WuXing.tu: '土',
-    };
-
-    final bn = guaNameCN[result.benGua.name] ?? result.benGua.name.name;
-    final bg = gongCN[result.benGua.gong] ?? '';
-    final bw = wxCN[result.benGua.wuXing] ?? '';
-    final timeStr = '${result.paipanTime.year}/${result.paipanTime.month}/${result.paipanTime.day} ${result.paipanTime.hour}:${result.paipanTime.minute.toString().padLeft(2, '0')}';
-    final yaosStr = result.benGua.yaos.map((y) =>
-      '${y.positionName}爻 ${y.yinYang == YaoYinYang.yang ? '———' : '— —'}${y.isMoving ? ' ⚡动' : ''}'
-    ).toList().reversed.join('\n');
-
-    final buf = StringBuffer()
-      ..writeln('【落·乾坤】排盘结果')
-      ..writeln('━━━━━━━━━━━━━━')
-      ..writeln('卦名：$bn')
-      ..writeln('宫位：$bg宫 · 五行 $bw')
-      ..writeln('方式：$result.method')
-      ..writeln('时间：$timeStr')
-      ..writeln('━━━━━━━━━━━━━━')
-      ..writeln(yaosStr);
-    if (result.bianGua != null) {
-      final bn2 = guaNameCN[result.bianGua!.name] ?? result.bianGua!.name.name;
-      buf.writeln('━━━━━━━━━━━━━━');
-      buf.writeln('▸ 变卦：$bn2');
-    }
-    if (result.huGua != null) {
-      final bn3 = guaNameCN[result.huGua!.name] ?? result.huGua!.name.name;
-      buf.writeln('▸ 互卦：$bn3');
-    }
-    buf.writeln('━━━━━━━━━━━━━━');
-    buf.writeln('—— 来自「落·乾坤」');
-
-    Clipboard.setData(ClipboardData(text: buf.toString()));
-    _log.info('排盘结果已复制到剪贴板: $bn');
+    Clipboard.setData(ClipboardData(text: buildPaipanResultText(result)));
+    _log.info('排盘结果已复制到剪贴板');
     if (ctx.mounted) {
       ScaffoldMessenger.of(ctx).showSnackBar(
-        SnackBar(
-          content: const Text('排盘结果已复制到剪贴板'),
-          duration: const Duration(seconds: 2),
+        const SnackBar(
+          content: Text('排盘结果已复制到剪贴板'),
+          duration: Duration(seconds: 2),
         ),
       );
     }
@@ -1167,14 +1029,6 @@ class _PaipanPageState extends State<PaipanPage> with SingleTickerProviderStateM
   Widget _meihuaResultSection(BuildContext context, PaipanProvider pr,
       PaipanResult result, Color p, Color t, Color b, Color c, bool dark) {
     final mhGuaCi = getGuaCi(result.benGua.name);
-    final gongCN = <GuaGong, String>{
-      GuaGong.qian: '乾', GuaGong.dui: '兑', GuaGong.li: '离',
-      GuaGong.zhen: '震', GuaGong.xun: '巽', GuaGong.kan: '坎',
-      GuaGong.gen: '艮', GuaGong.kun: '坤',
-    };
-    final wxCN = <WuXing, String>{
-      WuXing.jin: '金', WuXing.mu: '木', WuXing.shui: '水', WuXing.huo: '火', WuXing.tu: '土',
-    };
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1183,21 +1037,15 @@ class _PaipanPageState extends State<PaipanPage> with SingleTickerProviderStateM
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // ── 装饰标题 ──
-        Container(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          margin: const EdgeInsets.only(bottom: 12),
-          decoration: BoxDecoration(
-            border: Border(bottom: BorderSide(color: p.withAlpha(60))),
-          ),
-          child: Row(
-            children: [
-              Text('🔮 ', style: TextStyle(fontSize: 18, color: p)),
-              Text('梅花易数 · 排盘结果',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: t)),
-            ],
-          ),
+          // ── 结果标题（与六爻统一）──
+        const ResultHeader(
+          title: '梅花易数 · 排盘结果',
+          icon: Icons.filter_vintage,
         ),
+        ResultInfoWrap(children: [
+          ResultTag(label: '方式', value: methodToCN(result.method)),
+          ResultTag(label: '时间', value: formatCnTime(result.paipanTime)),
+        ]),
 
         // ── 三卦：宽屏并排 / 窄屏竖排 ──
         LayoutBuilder(
@@ -1244,73 +1092,37 @@ class _PaipanPageState extends State<PaipanPage> with SingleTickerProviderStateM
         const SizedBox(height: 12),
 
         // ── 卦象标注：上下卦五行 / 动爻 / 体用归属 ──
-        _buildMeihuaAnnotation(result, p, t, b, c, dark),
+        MeihuaAnnotationView(result: result),
         const SizedBox(height: 12),
 
         // ── 体用生克 ──
         if (result.benGua.yaos.length >= 6) ...[
-          _buildTiYongEnhanced(result, p, t, c, gongCN, wxCN),
+          MeihuaTiYongView(result: result),
           const SizedBox(height: 12),
         ],
 
-        // ── 操作按钮（2×2 四方格）──
-        Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              children: [
-                Expanded(child: TextButton.icon(
-                  onPressed: () => pr.clearMeihua(),
-                  icon: const Icon(Icons.refresh, size: 16),
-                  label: const Text('清空排盘'),
-                  style: TextButton.styleFrom(foregroundColor: t.withAlpha(200)),
-                )),
-                const SizedBox(width: 8),
-                Expanded(child: TextButton.icon(
-                  onPressed: () => _shareResult(context, result),
-                  icon: const Icon(Icons.copy_outlined, size: 16),
-                  label: const Text('复制结果'),
-                  style: TextButton.styleFrom(foregroundColor: t.withAlpha(200)),
-                )),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(child: TextButton.icon(
-                  onPressed: () => _saveCurrentResult(context, pr, result, caseType: CaseType.meihua),
-                  icon: const Icon(Icons.bookmark_add_outlined, size: 16),
-                  label: const Text('保存卦例'),
-                  style: TextButton.styleFrom(foregroundColor: t.withAlpha(200)),
-                )),
-                const SizedBox(width: 8),
-                Expanded(child: TextButton.icon(
-                  onPressed: () => _saveImage(
-                    _meihuaScreenshotKey,
-                    context,
-                    guaName: (guaNameCN[result.benGua.name] ??
-                        result.benGua.name.name),
-                  ),
-                  icon: const Icon(Icons.image_outlined, size: 16),
-                  label: const Text('保存图片'),
-                  style: TextButton.styleFrom(foregroundColor: t.withAlpha(200)),
-                )),
-              ],
-            ),
-          ],
+        // ── 操作区（与六爻统一 2×2）──
+        ResultActionGrid(
+          onClear: () => pr.clearMeihua(),
+          onCopy: () => _shareResult(context, result),
+          onSaveCase: () =>
+              _saveCurrentResult(context, result, caseType: CaseType.meihua),
+          onSaveImage: () => _saveImage(
+            _meihuaScreenshotKey,
+            context,
+            guaName: (guaNameCN[result.benGua.name] ?? result.benGua.name.name),
+          ),
+          savingImage: _savingImage,
         ),
-        const SizedBox(height: 12),
-        Center(
-          child: Text('💡 保存为卦例后可在详情页使用 AI 解卦与人工断语',
-              style: TextStyle(fontSize: 12, color: t.withAlpha(150))),
-        ),
+        const ResultHint(),
       ],
       ),   // close child: Column(
       ),   // close RepaintBoundary( 显示
 
-      // ── 截图专用紧凑模板（屏幕外，不影响页面显示；固定 400 宽+浅色国风）──
-      ScreenshotSource(
-        boundaryKey: _meihuaScreenshotKey,
+      // ── 截图专用紧凑模板（屏幕外，按需构建）──
+      if (_showTemplate && _tabIndex == 1)
+        ScreenshotSource(
+          boundaryKey: _meihuaScreenshotKey,
         child: MeihuaScreenshotTemplate(
           timeText: formatCnTime(result.paipanTime),
           infoTags: ['方式 ${result.method}'],
@@ -1328,20 +1140,6 @@ class _PaipanPageState extends State<PaipanPage> with SingleTickerProviderStateM
       ),
       ],
     );      // close 外层 Column
-  }
-
-  /// 月令/日令/空亡 等日期标签
-  Widget _dateTag(String icon, String text, Color p, Color t) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(
-        color: p.withAlpha(15),
-        borderRadius: BorderRadius.circular(4),
-        border: Border.all(color: p.withAlpha(30)),
-      ),
-      child: Text('$icon $text',
-        style: TextStyle(fontSize: 11, color: t.withAlpha(220)),),
-    );
   }
 
   /// 迷你卦卡 — 用于梅花三卦并排
@@ -1377,235 +1175,6 @@ class _PaipanPageState extends State<PaipanPage> with SingleTickerProviderStateM
     );
   }
 
-  /// 梅花卦象标注：上/下卦五行、动爻、体用归属、三卦定位
-  Widget _buildMeihuaAnnotation(PaipanResult result, Color p, Color t,
-      Color b, Color c, bool dark) {
-    final ben = MeihuaEngine.trigramInfo(result.benGua);
-    final mv = MeihuaEngine.movingYaoInfo(result.benGua);
-    const posCN = ['初', '二', '三', '四', '五', '上'];
-
-    // 体用：动爻所在卦为用，另一卦为体
-    String? tiSide, yongSide;
-    String tiDesc = '', yongDesc = '';
-    if (mv != null) {
-      tiSide = mv.inUpper ? '下卦' : '上卦';
-      yongSide = mv.inUpper ? '上卦' : '下卦';
-      tiDesc = mv.inUpper
-          ? '${ben.lowerName}（${ben.lowerWx}）'
-          : '${ben.upperName}（${ben.upperWx}）';
-      yongDesc = mv.inUpper
-          ? '${ben.upperName}（${ben.upperWx}）'
-          : '${ben.lowerName}（${ben.lowerWx}）';
-    }
-
-    Widget row(String label, String value, {Color? color}) => Padding(
-          padding: const EdgeInsets.only(bottom: 4),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            SizedBox(
-              width: 46,
-              child: Text(label,
-                  style: TextStyle(fontSize: 11, color: t.withAlpha(130))),
-            ),
-            Expanded(
-              child: Text(value,
-                  style: TextStyle(
-                      fontSize: 11.5,
-                      height: 1.5,
-                      color: color ?? t.withAlpha(210))),
-            ),
-          ]),
-        );
-
-    final huInfo = result.huGua == null
-        ? null
-        : MeihuaEngine.trigramInfo(result.huGua!);
-    final bianInfo = result.bianGua == null
-        ? null
-        : MeihuaEngine.trigramInfo(result.bianGua!);
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: c,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: b.withAlpha(90)),
-      ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Icon(Icons.label_outline, size: 13, color: p),
-          const SizedBox(width: 4),
-          Text('卦象标注',
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: t)),
-        ]),
-        const SizedBox(height: 6),
-        row('本卦', '上卦 ${ben.upperName}（${ben.upperWx}）　下卦 ${ben.lowerName}（${ben.lowerWx}）'),
-        if (mv != null)
-          row('动爻', '${posCN[mv.index]}爻（${mv.inUpper ? '上' : '下'}卦）→ 该卦为用、另一卦为体',
-              color: p)
-        else
-          row('动爻', '无动爻（静卦），不分体用'),
-        if (mv != null) ...[
-          row('体（自身）', '$tiSide $tiDesc', color: const Color(0xFF2E7D32)),
-          row('用（所测）', '$yongSide $yongDesc［动］', color: const Color(0xFFB71C1C)),
-        ],
-        if (huInfo != null)
-          row('互卦（过程）',
-              '上${huInfo.upperName}（${huInfo.upperWx}）　下${huInfo.lowerName}（${huInfo.lowerWx}）'),
-        if (bianInfo != null)
-          row('变卦（结局）',
-              '上${bianInfo.upperName}（${bianInfo.upperWx}）　下${bianInfo.lowerName}（${bianInfo.lowerWx}）'),
-      ]),
-    );
-  }
-
-  /// 增强版体用生克卡片
-  Widget _buildTiYongEnhanced(PaipanResult result, Color p, Color t, Color c,
-      Map<GuaGong, String> gongCN, Map<WuXing, String> wxCN) {
-    final desc = MeihuaEngine.getTiYong(result);
-
-    Color bgC;
-    Color borderC;
-    Color txtC;
-    IconData icon;
-    String relationLabel;
-
-    if (desc.contains('比和')) {
-      bgC = const Color(0xFFE8F5E9);
-      borderC = const Color(0xFF2E7D32);
-      txtC = const Color(0xFF2E7D32);
-      icon = Icons.check_circle_outline;
-      relationLabel = '体用比和 · 顺遂';
-    } else if (desc.contains('用生体') || desc.contains('进益')) {
-      bgC = const Color(0xFFE8F5E9);
-      borderC = const Color(0xFF2E7D32);
-      txtC = const Color(0xFF2E7D32);
-      icon = Icons.trending_up;
-      relationLabel = '用生体 · 进益之喜';
-    } else if (desc.contains('用克体') || desc.contains('凶险')) {
-      bgC = const Color(0xFFFFEBEE);
-      borderC = const Color(0xFFD32F2F);
-      txtC = const Color(0xFFD32F2F);
-      icon = Icons.warning_amber_outlined;
-      relationLabel = '用克体 · 凶险多阻';
-    } else if (desc.contains('体克用')) {
-      bgC = const Color(0xFFFFF3E0);
-      borderC = const Color(0xFFEF6C00);
-      txtC = const Color(0xFFEF6C00);
-      icon = Icons.auto_fix_high;
-      relationLabel = '体克用 · 费力可成';
-    } else if (desc.contains('体生用')) {
-      bgC = const Color(0xFFE3F2FD);
-      borderC = const Color(0xFF1565C0);
-      txtC = const Color(0xFF1565C0);
-      icon = Icons.call_made;
-      relationLabel = '体生用 · 有耗损';
-    } else {
-      bgC = const Color(0xFFF5F5F5);
-      borderC = const Color(0xFFE0E0E0);
-      txtC = Theme.of(context).colorScheme.onSurface;
-      icon = Icons.info_outline;
-      relationLabel = desc;
-    }
-
-    // 解析体用字符串
-    String tiPart = '';
-    String yongPart = '';
-    final tiMatch = RegExp(r'体卦：(.+?)[）)]').firstMatch(desc);
-    final yongMatch = RegExp(r'用卦：(.+?)[—]').firstMatch(desc);
-    if (tiMatch != null) tiPart = tiMatch.group(1) ?? '';
-    if (yongMatch != null) yongPart = yongMatch.group(1) ?? '';
-    // fallback
-    if (tiPart.isEmpty && desc.contains('体卦：')) {
-      tiPart = desc.split('体卦：')[1].split(' ')[0];
-    }
-    if (yongPart.isEmpty && desc.contains('用卦：')) {
-      yongPart = desc.split('用卦：')[1].split(' —')[0];
-    }
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: bgC,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: borderC.withAlpha(80), width: 1.2),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(icon, color: txtC, size: 20),
-              const SizedBox(width: 8),
-              Text('体用生克',
-                style: TextStyle(
-                  fontSize: 14, fontWeight: FontWeight.bold, color: txtC)),
-            ],
-          ),
-          const SizedBox(height: 10),
-          // 体卦 / 用卦 标签
-          Row(
-            children: [
-              Expanded(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 10),
-                  decoration: BoxDecoration(
-                    color: txtC.withAlpha(20),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Text(tiPart,
-                    style: TextStyle(fontSize: 12, color: txtC, fontWeight: FontWeight.w500),
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: Icon(Icons.swap_horiz, color: txtC.withAlpha(120), size: 18),
-              ),
-              Expanded(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 10),
-                  decoration: BoxDecoration(
-                    color: txtC.withAlpha(20),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Text(yongPart,
-                    style: TextStyle(fontSize: 12, color: txtC, fontWeight: FontWeight.w500),
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Center(
-            child: Text(relationLabel,
-              style: TextStyle(
-                fontSize: 15, fontWeight: FontWeight.bold, color: txtC)),
-          ),
-          // 变卦体用（事之结局）：只有存在变卦时才有意义
-          if (result.bianGua != null) ...[
-            const SizedBox(height: 10),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                color: txtC.withAlpha(12),
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: Text(
-                MeihuaEngine.getBianTiYong(result),
-                style: TextStyle(fontSize: 12, height: 1.5, color: txtC),
-                textAlign: TextAlign.center,
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
 
 }
 /// 八字排盘页面
@@ -1646,6 +1215,9 @@ class _BaziPageState extends State<BaziPage> {
   TimeOfDay? _birthTime;
   /// 子时归属：true=晚子（23:00-23:59，算次日），false=早子（00:00-00:59）
   bool _lateZi = true;
+  // 截图模板按需构建
+  bool _showBaziTemplate = false;
+  bool _savingImage = false;
 
   static const _hourOptions = [
     '子时\n23-01', '丑时\n01-03', '寅时\n03-05', '卯时\n05-07',
@@ -2097,6 +1669,23 @@ class _BaziPageState extends State<BaziPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+          // ── 结果标题（与六爻统一）──
+          const ResultHeader(
+            title: '八字命盘 · 排盘结果',
+            icon: Icons.calendar_month_outlined,
+          ),
+          ResultInfoWrap(children: [
+            ResultTag(
+              label: '出生',
+              value: '${r.birth.year}年${r.birth.month}月${r.birth.day}日 '
+                  '${_hourOptions[_hourIndex].replaceAll('\n', ' ')}',
+            ),
+            ResultTag(
+              label: '性别',
+              value: r.isMale ? '乾造（男）' : '坤造（女）',
+            ),
+          ]),
+
           // ── 四柱卡片 ──
           Row(
             children: [
@@ -2377,9 +1966,10 @@ class _BaziPageState extends State<BaziPage> {
             ),   // close inner Column
           ),   // close RepaintBoundary
 
-          // ── 截图专用紧凑模板（屏幕外，不影响页面显示；固定 400 宽+浅色国风）──
-          ScreenshotSource(
-            boundaryKey: _baziScreenshotKey,
+          // ── 截图专用紧凑模板（屏幕外，按需构建）──
+          if (_showBaziTemplate)
+            ScreenshotSource(
+              boundaryKey: _baziScreenshotKey,
             child: BaziScreenshotTemplate(
               birthText: '${r.birth.year}年${r.birth.month}月${r.birth.day}日 '
                   '${_hourOptions[_hourIndex].replaceAll('\n', '（')} · ${r.isMale ? '男' : '女'}',
@@ -2387,56 +1977,15 @@ class _BaziPageState extends State<BaziPage> {
             ),
           ),
 
-          // ── 操作按钮（2×2 四方格）──
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                children: [
-                  Expanded(child: TextButton.icon(
-                    onPressed: () => context.read<BaziProvider>().clear(),
-                    icon: const Icon(Icons.refresh, size: 16),
-                    label: const Text('清空排盘'),
-                    style: TextButton.styleFrom(foregroundColor: t.withAlpha(200)),
-                  )),
-                  const SizedBox(width: 8),
-                  Expanded(child: TextButton.icon(
-                    onPressed: () => _shareResult(context, r),
-                    icon: const Icon(Icons.copy_outlined, size: 16),
-                    label: const Text('复制结果'),
-                    style: TextButton.styleFrom(foregroundColor: t.withAlpha(200)),
-                  )),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(child: TextButton.icon(
-                    onPressed: () => _saveBaziResult(context, r),
-                    icon: const Icon(Icons.bookmark_add_outlined, size: 16),
-                    label: const Text('保存卦例'),
-                    style: TextButton.styleFrom(foregroundColor: t.withAlpha(200)),
-                  )),
-                  const SizedBox(width: 8),
-                  Expanded(child: TextButton.icon(
-                    onPressed: () => _saveImage(_baziScreenshotKey, context),
-                    icon: const Icon(Icons.image_outlined, size: 16),
-                    label: const Text('保存图片'),
-                    style: TextButton.styleFrom(foregroundColor: t.withAlpha(200)),
-                  )),
-                ],
-              ),
-            ],
+          // ── 操作区（与六爻统一 2×2）──
+          ResultActionGrid(
+            onClear: () => context.read<BaziProvider>().clear(),
+            onCopy: () => _shareResult(context, r),
+            onSaveCase: () => _saveBaziResult(context, r),
+            onSaveImage: () => _saveImage(_baziScreenshotKey, context),
+            savingImage: _savingImage,
           ),
-          const SizedBox(height: 12),
-
-          // ── 保存引导提示 ──
-          Center(
-            child: Text('💡 保存为卦例后可在详情页使用 AI 解卦与人工断语',
-                style: TextStyle(fontSize: 12,
-                    color: t.withAlpha(180),
-                    fontStyle: FontStyle.italic)),
-          ),
+          const ResultHint(),
           const SizedBox(height: 24),
         ],
       ),
@@ -2572,8 +2121,16 @@ class _BaziPageState extends State<BaziPage> {
 
   /// 截图排盘结果并保存（浮窗预览 → 文件名编辑 → 选择目录 → 写入）
   Future<void> _saveImage(GlobalKey key, BuildContext ctx) async {
+    if (_savingImage) return;
+    setState(() {
+      _savingImage = true;
+      _showBaziTemplate = true;
+    });
     try {
-      final boundary = key.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+      // 等待按需构建的截图模板完成布局
+      await WidgetsBinding.instance.endOfFrame;
+      final boundary =
+          key.currentContext?.findRenderObject() as RenderRepaintBoundary?;
       if (boundary == null) {
         if (ctx.mounted) {
           ScaffoldMessenger.of(ctx).showSnackBar(
@@ -2582,11 +2139,8 @@ class _BaziPageState extends State<BaziPage> {
         }
         return;
       }
-      final image = await boundary.toImage(pixelRatio: 3.0);
-      final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
-      if (byteData == null) return;
-      final pngBytes = byteData.buffer.asUint8List();
-      if (!ctx.mounted) return; // 截图/编码 await 后页面可能已销毁，避免跨 async 间隙使用 context
+      final pngBytes = await captureBoundaryPng(boundary);
+      if (pngBytes == null || !ctx.mounted) return;
 
       // 先弹出预览浮窗（可编辑文件名），点保存后才选择目录并写入
       final savedPath = await saveImageWithDialog(
@@ -2594,7 +2148,7 @@ class _BaziPageState extends State<BaziPage> {
         pngBytes: pngBytes,
         defaultFileName: buildImageFileName('八字排盘'),
       );
-      if (savedPath == null) return; // 用户在浮窗或目录选择中取消，不写文件
+      if (savedPath == null) return;
       if (ctx.mounted) {
         ScaffoldMessenger.of(ctx).showSnackBar(
           SnackBar(content: Text('截图已保存: $savedPath')),
@@ -2606,6 +2160,13 @@ class _BaziPageState extends State<BaziPage> {
           SnackBar(content: Text('保存图片失败: $e')),
         );
       }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _savingImage = false;
+          _showBaziTemplate = false;
+        });
+      }
     }
   }
 
@@ -2613,127 +2174,26 @@ class _BaziPageState extends State<BaziPage> {
   void _saveBaziResult(BuildContext context, BaziResult r) {
     final defaultTitle =
         '八字排盘 · ${r.yearZhu.ganZhi} ${r.monthZhu.ganZhi} ${r.dayZhu.ganZhi} ${r.hourZhu.ganZhi}';
-    final titleCtrl = TextEditingController(text: defaultTitle);
-    final notesCtrl = TextEditingController();
-    final askObjectCtrl = TextEditingController();
-    final askEventCtrl = TextEditingController();
-
-    showDialog(
+    showSaveCaseDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('保存排盘'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: titleCtrl,
-              decoration: const InputDecoration(
-                labelText: '标题',
-                hintText: '为排盘取个名字',
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: askObjectCtrl,
-              decoration: const InputDecoration(
-                labelText: '占问对象（可选）',
-                hintText: '如：朋友 / 家人 / 工作 / 健康',
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: askEventCtrl,
-              decoration: const InputDecoration(
-                labelText: '占问事件（可选）',
-                hintText: '如：近期运势如何',
-              ),
-              maxLines: 2,
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: notesCtrl,
-              decoration: const InputDecoration(
-                labelText: '备注（可选）',
-                hintText: '补充说明',
-              ),
-              maxLines: 2,
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('取消'),
-          ),
-          FilledButton(
-            onPressed: () {
-              if (titleCtrl.text.trim().isEmpty) return;
-              final cm = CaseModel.fromBaziResult(
-                result: r,
-                title: titleCtrl.text.trim(),
-                notes: notesCtrl.text.trim().isEmpty
-                    ? null
-                    : notesCtrl.text.trim(),
-                askObject: askObjectCtrl.text.trim().isEmpty
-                    ? null
-                    : askObjectCtrl.text.trim(),
-                askEvent: askEventCtrl.text.trim().isEmpty
-                    ? null
-                    : askEventCtrl.text.trim(),
-              );
-              context.read<CaseProvider>().addCase(cm);
-              _log.info('保存八字排盘: ${cm.title}');
-              Navigator.pop(ctx);
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: const Text('已保存到卦例库，可到卦例页查看详情和 AI 解卦'),
-                  duration: const Duration(seconds: 2),
-                ),
-              );
-            },
-            child: const Text('保存'),
-          ),
-        ],
+      defaultTitle: defaultTitle,
+      createCase: (input) => CaseModel.fromBaziResult(
+        result: r,
+        title: input.title,
+        notes: input.notes,
+        askObject: input.askObject,
+        askEvent: input.askEvent,
       ),
-    ).whenComplete(() => disposeDialogControllersLater(
-        [titleCtrl, notesCtrl, askObjectCtrl, askEventCtrl]));
+    );
   }
 
-  /// 分享/复制结果
+  /// 复制结果到剪贴板
   void _shareResult(BuildContext context, BaziResult r) {
-    final sb = StringBuffer()
-      ..writeln('【落·乾坤】八字排盘结果')
-      ..writeln('━━━━━━━━━━━━━━')
-      ..writeln('出生：${r.birth.year}/${r.birth.month}/${r.birth.day}'
-          ' ${r.birth.hour}:${r.birth.minute.toString().padLeft(2, '0')}')
-      ..writeln('性别：${r.isMale ? "男" : "女"}')
-      ..writeln('━━━━━━━━━━━━━━')
-      ..writeln('年柱：${r.yearZhu.ganZhi}  ${r.yearZhu.wuXing}')
-      ..writeln('月柱：${r.monthZhu.ganZhi}  ${r.monthZhu.wuXing}')
-      ..writeln('日柱：${r.dayZhu.ganZhi}  ${r.dayZhu.wuXing}')
-      ..writeln('时柱：${r.hourZhu.ganZhi}  ${r.hourZhu.wuXing}')
-      ..writeln('━━━━━━━━━━━━━━')
-      ..writeln('五行旺衰：')
-      ..writeln(r.wuXingWangShuai.entries
-          .map((e) => '${e.key}: ${e.value}')
-          .join(' · '))
-      ..writeln('━━━━━━━━━━━━━━');
-    if (r.daYun.isNotEmpty) {
-      sb.writeln(
-          '大运：${r.daYun.map((d) => '${d.ganZhi}(${d.startAge}岁起)').join('，')}');
-    }
-    if (r.liuNian != null) {
-      sb.writeln('流年：${r.liuNian}');
-    }
-    sb.writeln('—— 来自「落·乾坤」');
-
-    // 复制到剪贴板
-    final data = sb.toString();
-    Clipboard.setData(ClipboardData(text: data));
+    Clipboard.setData(ClipboardData(text: buildBaziResultText(r)));
     _log.info('八字排盘结果已复制到剪贴板');
-
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('结果已复制到剪贴板'), duration: Duration(seconds: 2)),
+      const SnackBar(
+          content: Text('排盘结果已复制到剪贴板'), duration: Duration(seconds: 2)),
     );
   }
 
