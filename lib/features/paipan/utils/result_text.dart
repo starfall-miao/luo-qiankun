@@ -184,7 +184,7 @@ String buildXiaoLiuRenInfoText(XiaoLiuRenResult r) {
       _zhiHourNames[r.hour >= 0 && r.hour < _zhiHourNames.length ? r.hour : 0];
   final sb = StringBuffer();
   sb.writeln('小六壬排盘：');
-  sb.writeln('起课：农历${r.month}月${r.day}日 ${hourName}时（${r.method}）');
+  sb.writeln('起课：农历${r.month}月${r.day}日 $hourName时（${r.method}）');
   sb.writeln('月落位：${r.monthPalm.name}（${r.monthPalm.goodBad}）');
   sb.writeln('日落位：${r.dayPalm.name}（${r.dayPalm.goodBad}）');
   sb.writeln('最终落位：${palm.name}（${palm.goodBad}，${palm.element}，${palm.direction}）');
@@ -211,7 +211,7 @@ String buildDaLiuRenInfoText(DaLiuRenResult r) {
     final jiang = DaLiuRenEngine.tianJiangOf(r, shang);
     final ke = i < r.keRelation.length ? r.keRelation[i] : '';
     final lq = i < r.keLiuQin.length ? r.keLiuQin[i] : '';
-    sb.writeln('  ${i + 1}课：下神$x → 上神$shang'
+    sb.writeln('  ${i + 1}课：下神$xia → 上神$shang'
         '${jiang.isNotEmpty ? ' · 天将$jiang' : ''}'
         '${lq.isNotEmpty ? ' · $lq' : ''}'
         '${ke.isNotEmpty ? ' · 克$ke' : ''}');

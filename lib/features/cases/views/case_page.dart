@@ -25,7 +25,6 @@ import '../../paipan/engines/daliuren_engine.dart';
 import '../../paipan/engines/xiaoliuren_engine.dart';
 import '../../../shared/widgets/liuren_screenshot_templates.dart';
 import '../../paipan/models/paipan_result.dart';
-import '../../paipan/models/yao_model.dart';
 import '../../paipan/views/gua_widget.dart';
 import '../../paipan/utils/result_text.dart';
 import '../../paipan/widgets/meihua_widgets.dart';
