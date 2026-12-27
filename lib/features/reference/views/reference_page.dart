@@ -3,6 +3,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import '../../../core/ui/app_ui.dart';
 import '../data/reference_data.dart';
 import '../data/xiangyi_data.dart';
 import '../data/qinxing_data.dart';
@@ -67,26 +68,27 @@ class ReferencePage extends StatelessWidget {
     final theme = Theme.of(context);
     return DefaultTabController(
       length: 9,
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Text('参考资料'),
-          actions: [
-            // 入门手册入口（与教程页关联）
-            IconButton(
-              tooltip: '易学入门手册',
-              icon: const Icon(Icons.menu_book_outlined),
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const TutorialPage()),
-              ),
+      child: AppPage(
+        title: '参考',
+        subtitle: '易学资料库',
+        actions: [
+          // 入门手册入口（与教程页关联）
+          AppActionButton(
+            icon: Icons.menu_book_outlined,
+            tooltip: '易学入门手册',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const TutorialPage()),
             ),
-          ],
-          bottom: TabBar(
-            isScrollable: true,
-            tabAlignment: TabAlignment.start,
-            labelColor: theme.colorScheme.primary,
-            unselectedLabelColor: null,
-            indicatorColor: theme.colorScheme.primary,
-            tabs: const [
+          ),
+        ],
+        bottom: TabBar(
+          isScrollable: true,
+          tabAlignment: TabAlignment.start,
+          labelColor: theme.colorScheme.primary,
+          unselectedLabelColor: theme.colorScheme.onSurfaceVariant,
+          indicatorColor: theme.colorScheme.primary,
+          dividerColor: Colors.transparent,
+          tabs: const [
               Tab(text: '六十四卦'),
               Tab(text: '纳音'),
               Tab(text: '二十八星宿'),
@@ -98,8 +100,7 @@ class ReferencePage extends StatelessWidget {
               Tab(text: '小六壬'),
             ],
           ),
-        ),
-        body: LayoutBuilder(
+        child: LayoutBuilder(
           builder: (ctx, constraints) {
             final content = const TabBarView(
               children: [

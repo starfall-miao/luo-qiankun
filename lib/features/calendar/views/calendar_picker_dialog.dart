@@ -34,8 +34,8 @@ class _CalendarPickerDialogState extends State<CalendarPickerDialog> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final p = Theme.of(context).colorScheme.primary;
-    final t = isDark ? const Color(0xFFE0D5C8) : const Color(0xFF4A3728);
-    final bg = isDark ? const Color(0xFF1A1A2E) : const Color(0xFFF5F0EB);
+    final t = Theme.of(context).colorScheme.onSurface;
+    final bg = Theme.of(context).colorScheme.surface;
 
     return Dialog(
       backgroundColor: bg,
@@ -173,8 +173,7 @@ class _CalendarPickerDialogState extends State<CalendarPickerDialog> {
   void _showYearMonthPicker(BuildContext ctx, void Function(void Function()) upd) {
     int y = _cal.year;
     int m = _cal.month;
-    final isDark = Theme.of(ctx).brightness == Brightness.dark;
-    final bg = isDark ? const Color(0xFF1A1A2E) : const Color(0xFFF5F0EB);
+    final bg = Theme.of(ctx).colorScheme.surface;
 
     showDialog(
       context: ctx,

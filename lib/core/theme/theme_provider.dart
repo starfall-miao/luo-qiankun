@@ -11,6 +11,8 @@ class ThemeProvider extends ChangeNotifier {
   static const String _colorKey = 'color_scheme';
   static const String _acrylicKey = 'use_acrylic';
   static const String _opacityKey = 'acrylic_opacity';
+  static const String _pureBlackKey = 'pure_black';
+  static const String _floatingNavKey = 'floating_nav_bar';
 
   ThemeMode _themeMode = ThemeMode.system;
   ColorSchemeType _colorScheme = ColorSchemeType.xuanZi;
@@ -18,6 +20,8 @@ class ThemeProvider extends ChangeNotifier {
   double _acrylicOpacity = 0.75;
   bool _renderDebug = false;
   bool _immersiveMode = false;
+  bool _pureBlack = false;
+  bool _floatingNav = true;
 
   ThemeMode get themeMode => _themeMode;
   bool get isDarkMode => _themeMode == ThemeMode.dark;
@@ -26,6 +30,8 @@ class ThemeProvider extends ChangeNotifier {
   double get acrylicOpacity => _acrylicOpacity;
   bool get renderDebug => _renderDebug;
   bool get immersiveMode => _immersiveMode;
+  bool get pureBlack => _pureBlack;
+  bool get floatingNav => _floatingNav;
 
   ThemeProvider() {
     _loadPrefs();
@@ -37,6 +43,8 @@ class ThemeProvider extends ChangeNotifier {
     _colorScheme = _parseColor(prefs.getString(_colorKey) ?? 'xuanZi');
     _useAcrylic = prefs.getBool(_acrylicKey) ?? true;
     _acrylicOpacity = prefs.getDouble(_opacityKey) ?? 0.75;
+    _pureBlack = prefs.getBool(_pureBlackKey) ?? false;
+    _floatingNav = prefs.getBool(_floatingNavKey) ?? true;
     notifyListeners();
   }
 
@@ -75,6 +83,24 @@ class ThemeProvider extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setDouble(_opacityKey, _acrylicOpacity);
     Logger.instance.info('亚克力透明度: ${(value * 100).toInt()}%');
+  }
+
+  /// 纯黑模式（仅深色主题生效）：OLED 屏幕下更省电、对比更干净
+  Future<void> setPureBlack(bool value) async {
+    _pureBlack = value;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_pureBlackKey, value);
+    Logger.instance.info('纯黑模式: ${value ? "开启" : "关闭"}');
+  }
+
+  /// 移动端底部导航样式：true = 悬浮胶囊，false = 停靠底栏
+  Future<void> setFloatingNav(bool value) async {
+    _floatingNav = value;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_floatingNavKey, value);
+    Logger.instance.info('浮动导航栏: ${value ? "开启" : "关闭"}');
   }
 
   Future<void> toggleTheme() async {

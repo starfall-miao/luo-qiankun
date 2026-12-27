@@ -8,7 +8,7 @@
 
 一枚硬币，一部手机，随时随地起卦问事。
 
-**v1.1.1**
+**v1.2.0**
 
 [![全平台编译](https://github.com/starfall-miao/luo-qiankun/actions/workflows/build-apk.yml/badge.svg)](https://github.com/starfall-miao/luo-qiankun/actions/workflows/build-apk.yml)
 
@@ -53,8 +53,15 @@
 - **二十四山罗盘**：实时方位，详情交叉引用
 - **排盘结果保存为图片**：一键导出分享
 
+### 🎨 界面设计
+- 参考 **FlClash / prism_ui** 的设计语言：种子色生成整套 Material 3 色板，浅色 / 深色 / 纯黑同源
+- 大圆角分组卡片、无重边框、胶囊按钮与分段控件；从页面底色到卡片、输入框逐层区分表面层级
+- 桌面端左侧分组侧栏（> 900px），移动端悬浮胶囊底部导航（可切回停靠底栏）
+- 大标题页头、分组设置列表、页面切换淡入；保留聚光灯实操引导与 `1`–`5` 键盘切换
+- 八套传统配色（玄紫 / 藏青 / 赤红 / 墨绿 / 秋黄 / 胭脂 / 青蓝 / 松烟）继续作为主题种子色
+
 ### 🖥️ 多端适配
-桌面端（> 900px）左侧导航栏 + 内容限宽居中；移动端底部导航栏；兼容触控、鼠标与键盘快捷键（`1`–`5` 切换主页面）
+桌面端左侧侧栏 + 内容限宽居中；移动端悬浮胶囊导航；兼容触控、鼠标与键盘快捷键（`1`–`5` 切换主页面）
 
 ---
 
@@ -79,7 +86,7 @@
 
 | 平台 | 产物 | 说明 |
 |---|---|---|
-| 📱 Android | `luo-qiankun-v1.1.1-beta.<构建号>-android-universal.apk` | 已签名通用包，含全部架构 |
+| 📱 Android | `luo-qiankun-v1.2.0-beta.<构建号>-android-universal.apk` | 已签名通用包，含全部架构 |
 | 📱 Android | `...-android-arm64-v8a.apk` / `...-android-armeabi-v7a.apk` / `...-android-x86_64.apk` | 单架构拆分包，**体积更小**，按机型选用 |
 | 📲 iOS | `...-ios.ipa` | 自签名，可 sideload（需信任开发者） |
 | 🪟 Windows | `...-windows-x64.zip` | 含 VC++ 运行时 |

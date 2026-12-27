@@ -197,7 +197,7 @@ class _CompassWidgetState extends State<CompassWidget> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final t = isDark ? const Color(0xFFE0D5C8) : const Color(0xFF4A3728);
+    final t = Theme.of(context).colorScheme.onSurface;
     final gold = const Color(0xFFD4A574);
 
     return LayoutBuilder(
@@ -355,7 +355,7 @@ class _CompassWidgetState extends State<CompassWidget> {
     showDialog(
       context: ctx,
       builder: (ctx2) => AlertDialog(
-        backgroundColor: dark ? const Color(0xFF1A1A2E) : const Color(0xFFF5F0EB),
+        backgroundColor: Theme.of(ctx).colorScheme.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         title: Row(children: [
           Container(

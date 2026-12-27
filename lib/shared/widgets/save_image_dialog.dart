@@ -180,12 +180,9 @@ class _SaveImageDialogState extends State<_SaveImageDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final surfaceColor = dark
-        ? const Color(0xFF1A1A2E).withAlpha(235)
-        : const Color(0xFFF5F0EB).withAlpha(245);
-    final textColor =
-        dark ? const Color(0xFFE0D5C8) : const Color(0xFF4A3728);
+    final scheme = Theme.of(context).colorScheme;
+    final surfaceColor = scheme.surfaceContainerHigh.withAlpha(235);
+    final textColor = scheme.onSurface;
     return Dialog(
       backgroundColor: Colors.transparent,
       elevation: 0,

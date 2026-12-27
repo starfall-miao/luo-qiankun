@@ -83,15 +83,14 @@ class GuaWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
     final ds = context.watch<SettingsProvider>().display;
 
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF2C2C2C) : const Color(0xFFF5F0EB),
+        color: theme.colorScheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: isDark ? const Color(0xFF444444) : const Color(0xFFE0D5C8),
+          color: theme.colorScheme.outlineVariant,
           width: 1,
         ),
       ),
@@ -112,9 +111,7 @@ class GuaWidget extends StatelessWidget {
 
   /// 头部：卦名 + 宫五行 + 六冲六合标记
   Widget _buildHeader(ThemeData theme) {
-    final textColor = theme.brightness == Brightness.dark
-        ? const Color(0xFFE0D5C8)
-        : const Color(0xFF4A3728);
+    final textColor = theme.colorScheme.onSurface;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       child: Row(
@@ -163,7 +160,7 @@ class GuaWidget extends StatelessWidget {
     final yaoIdx = 5 - displayIndex;
     final yao = gua.yaos[yaoIdx];
     final isDark = theme.brightness == Brightness.dark;
-    final textColor = isDark ? const Color(0xFFE0D5C8) : const Color(0xFF4A3728);
+    final textColor = theme.colorScheme.onSurface;
     final rowBg = displayIndex.isEven
         ? (isDark ? Colors.white.withAlpha(8) : Colors.white.withAlpha(120))
         : Colors.transparent;
@@ -371,8 +368,7 @@ class GuaWidget extends StatelessWidget {
 
   /// 爻画 — 阴阳爻
   Widget _buildYaoLine(YaoModel yao, ThemeData theme) {
-    final isDark = theme.brightness == Brightness.dark;
-    final lineColor = isDark ? const Color(0xFFE0D5C8) : const Color(0xFF4A3728);
+    final lineColor = theme.colorScheme.onSurface;
     final movingColor = Colors.orange.shade700;
 
     if (yao.yinYang == YaoYinYang.yang) {
@@ -494,8 +490,7 @@ class GuaWidget extends StatelessWidget {
 
   /// 底部信息
   Widget _buildFooter(ThemeData theme, DisplaySettings ds) {
-    final isDark = theme.brightness == Brightness.dark;
-    final textColor = isDark ? const Color(0xFFE0D5C8) : const Color(0xFF4A3728);
+    final textColor = theme.colorScheme.onSurface;
     final shiStr = _shiYingStr(gua);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -516,10 +511,9 @@ class GuaWidget extends StatelessWidget {
   /// 爻位参考资料弹窗 — 小白友好版
   void _showYaoRef(BuildContext context, YaoModel yao, ThemeData theme) {
     final pos = _yaoPosCN[yao.position] ?? yao.positionName;
-    final isDark = theme.brightness == Brightness.dark;
-    final bgColor = isDark ? const Color(0xFF1A1A2E) : const Color(0xFFF5F0EB);
-    final textColor = isDark ? const Color(0xFFE0D5C8) : const Color(0xFF4A3728);
-    final cardColor = isDark ? const Color(0xFF2C2C2C) : Colors.white;
+    final bgColor = theme.colorScheme.surfaceContainerLow;
+    final textColor = theme.colorScheme.onSurface;
+    final cardColor = theme.colorScheme.surfaceContainerHigh;
 
     showModalBottomSheet(
       context: context,

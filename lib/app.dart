@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_provider.dart';
+import 'core/ui/app_ui.dart';
 import 'features/paipan/views/paipan_page.dart';
 
 import 'features/cases/views/case_page.dart';
@@ -32,9 +33,13 @@ class QianKunYiApp extends StatelessWidget {
           // 三端滚动适配：桌面端支持鼠标/触控板拖拽，显示滚动条
           scrollBehavior: const AppScrollBehavior(),
           theme: AppTheme.lightTheme(tp.colorSchemeType,
-              useAcrylic: tp.acrylicEffect, acrylicOpacity: tp.acrylicOpacity),
+              useAcrylic: tp.acrylicEffect,
+              acrylicOpacity: tp.acrylicOpacity,
+              pureBlack: tp.pureBlack),
           darkTheme: AppTheme.darkTheme(tp.colorSchemeType,
-              useAcrylic: tp.acrylicEffect, acrylicOpacity: tp.acrylicOpacity),
+              useAcrylic: tp.acrylicEffect,
+              acrylicOpacity: tp.acrylicOpacity,
+              pureBlack: tp.pureBlack),
           themeMode: tp.themeMode,
           builder: (ctx, child) => _FontScaled(child: child!),
           home: sp.loaded && !sp.onboardingDone
@@ -64,7 +69,10 @@ class _FontScaled extends StatelessWidget {
   }
 }
 
-/// 主框架（响应式布局：移动端底部导航栏 / 桌面端左侧导航栏）
+/// 主框架（响应式布局）
+///   · 移动端：悬浮胶囊底部导航（可切换为停靠底栏）
+///   · 桌面端：左侧分组侧栏
+///   · 页面切换淡入，保留各页状态
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
 
@@ -145,7 +153,7 @@ class _MainShellState extends State<MainShell> {
                 '想重看本引导：百宝箱 → 使用引导 → 播放实操引导。祝易学顺利！'),
       ];
 
-  final _pages = const [
+  static const _pages = [
     PaipanPage(),
     CasePage(),
     CalendarPage(),
@@ -159,22 +167,6 @@ class _MainShellState extends State<MainShell> {
     LucideIcons.book, LucideIcons.settings,
   ];
   static const _labels = ['排盘', '卦例', '日历', '参考', '百宝箱'];
-
-  List<NavigationDestination> get _destinations => [
-        for (var i = 0; i < 5; i++)
-          NavigationDestination(
-            icon: KeyedSubtree(key: _navKeys[i], child: Icon(_icons[i])),
-            label: _labels[i],
-          ),
-      ];
-
-  List<NavigationRailDestination> get _railDestinations => [
-        for (var i = 0; i < 5; i++)
-          NavigationRailDestination(
-            icon: KeyedSubtree(key: _navKeys[i], child: Icon(_icons[i])),
-            label: Text(_labels[i]),
-          ),
-      ];
 
   @override
   void initState() {
@@ -208,91 +200,382 @@ class _MainShellState extends State<MainShell> {
     setState(() => _spotlightVisible = false);
   }
 
+  void _onTabSelected(int index) {
+    if (index == _currentIndex) return;
+    HapticFeedback.selectionClick();
+    setState(() => _currentIndex = index);
+  }
+
   @override
   Widget build(BuildContext context) {
     final tp = context.watch<ThemeProvider>();
-    final width = MediaQuery.of(context).size.width;
-    final isDesktop = width > 900;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final width = MediaQuery.sizeOf(context).width;
+    final isDesktop = width >= 900;
 
     return Focus(
       autofocus: true,
       onKeyEvent: (node, event) {
         if (event is KeyDownEvent) {
           final key = event.logicalKey;
-          if (key == LogicalKeyboardKey.digit1) { setState(() => _currentIndex = 0); return KeyEventResult.handled; }
-          if (key == LogicalKeyboardKey.digit2) { setState(() => _currentIndex = 1); return KeyEventResult.handled; }
-          if (key == LogicalKeyboardKey.digit3) { setState(() => _currentIndex = 2); return KeyEventResult.handled; }
-          if (key == LogicalKeyboardKey.digit4) { setState(() => _currentIndex = 3); return KeyEventResult.handled; }
-          if (key == LogicalKeyboardKey.digit5) { setState(() => _currentIndex = 4); return KeyEventResult.handled; }
+          if (key == LogicalKeyboardKey.digit1) { _onTabSelected(0); return KeyEventResult.handled; }
+          if (key == LogicalKeyboardKey.digit2) { _onTabSelected(1); return KeyEventResult.handled; }
+          if (key == LogicalKeyboardKey.digit3) { _onTabSelected(2); return KeyEventResult.handled; }
+          if (key == LogicalKeyboardKey.digit4) { _onTabSelected(3); return KeyEventResult.handled; }
+          if (key == LogicalKeyboardKey.digit5) { _onTabSelected(4); return KeyEventResult.handled; }
         }
         return KeyEventResult.ignored;
       },
       child: Stack(
         children: [
           Scaffold(
-        body: Row(
-        children: [
-          // 桌面端：左侧导航栏（NavigationRail）
-          if (isDesktop && !tp.immersiveMode)
-            NavigationRail(
-              selectedIndex: _currentIndex,
-              onDestinationSelected: (i) => setState(() => _currentIndex = i),
-              labelType: NavigationRailLabelType.all,
-              leading: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Column(
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: Image.asset(
-                        'assets/images/app_icon.png',
-                        width: 32,
-                        height: 32,
-                        fit: BoxFit.cover,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text('落·乾坤', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: tp.colorSchemeType.primary)),
-                  ],
+            backgroundColor: scheme.surface,
+            body: Row(
+              children: [
+                // 桌面端：左侧导航侧栏
+                if (isDesktop && !tp.immersiveMode)
+                  _buildSidebar(theme, tp),
+                // 内容区
+                Expanded(
+                  child: _FadeIndexedStack(
+                    index: _currentIndex,
+                    children: _pages,
+                  ),
                 ),
-              ),
-              destinations: _railDestinations,
+              ],
             ),
-          // 内容区
-          Expanded(
-            child: IndexedStack(
-              index: _currentIndex,
-              children: _pages,
-            ),
+            // 移动端：悬浮胶囊导航 / 停靠底栏
+            bottomNavigationBar: (!isDesktop && !tp.immersiveMode)
+                ? _buildMobileNav(theme, tp)
+                : null,
           ),
+          // 聚光灯引导
+          if (_spotlightVisible)
+            SpotlightOverlay(
+              steps: _spotlightSteps,
+              onFinish: _finishSpotlight,
+              onSkip: _finishSpotlight,
+              fallbackNavKeys: _navKeys,
+              onStepChanged: (i) {
+                // 画面随引导步骤切换对应 Tab
+                final tab = i >= 0 && i < _spotlightSteps.length
+                    ? _spotlightSteps[i].tabIndex
+                    : null;
+                if (tab != null && tab != _currentIndex) {
+                  setState(() => _currentIndex = tab);
+                }
+              },
+            ),
         ],
       ),
-      bottomNavigationBar: (!isDesktop && !tp.immersiveMode)
-          ? NavigationBar(
-              selectedIndex: _currentIndex,
-              onDestinationSelected: (i) => setState(() => _currentIndex = i),
-              destinations: _destinations,
-            )
-          : null,
+    );
+  }
+
+  // ═══════════════════ 桌面侧栏 ═══════════════════
+
+  Widget _buildSidebar(ThemeData theme, ThemeProvider tp) {
+    final scheme = theme.colorScheme;
+    final int alpha = (tp.acrylicOpacity * 255).round().clamp(0, 255).toInt();
+    final sidebarColor = tp.acrylicEffect
+        ? scheme.surfaceContainerLow.withAlpha(alpha)
+        : scheme.surfaceContainerLow;
+
+    return Container(
+      width: 236,
+      decoration: BoxDecoration(
+        color: sidebarColor,
+        border: Border(
+          right: BorderSide(
+            color: scheme.outlineVariant.withAlpha(110),
+            width: 1,
+          ),
         ),
-      // 聚光灯引导
-      if (_spotlightVisible)
-        SpotlightOverlay(
-          steps: _spotlightSteps,
-          onFinish: _finishSpotlight,
-          onSkip: _finishSpotlight,
-          fallbackNavKeys: _navKeys,
-          onStepChanged: (i) {
-            // 画面随引导步骤切换对应 Tab
-            final tab = i >= 0 && i < _spotlightSteps.length
-                ? _spotlightSteps[i].tabIndex
-                : null;
-            if (tab != null && tab != _currentIndex) {
-              setState(() => _currentIndex = tab);
-            }
-          },
+      ),
+      child: SafeArea(
+        right: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // 品牌区
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 20, 16, 18),
+              child: Row(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(AppRadii.md),
+                    child: Image.asset(
+                      'assets/images/app_icon.png',
+                      width: 42,
+                      height: 42,
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          '落·乾坤',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 1),
+                        Text(
+                          '离线易学工具',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            // 导航项
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                children: [
+                  for (var i = 0; i < 5; i++)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: _SidebarTile(
+                        icon: _icons[i],
+                        iconKey: _navKeys[i],
+                        label: _labels[i],
+                        selected: i == _currentIndex,
+                        onTap: () => _onTabSelected(i),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            // 底部：主题切换
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 14),
+              child: Material(
+                color: scheme.surfaceContainerHigh,
+                borderRadius: BorderRadius.circular(AppRadii.md),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: () => tp.toggleTheme(),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 11),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          tp.themeMode == ThemeMode.dark
+                              ? Icons.light_mode_rounded
+                              : Icons.dark_mode_rounded,
+                          size: 18,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          tp.themeMode == ThemeMode.dark ? '浅色模式' : '深色模式',
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
-        ],
+      ),
+    );
+  }
+
+  // ═══════════════════ 移动端导航 ═══════════════════
+
+  Widget _buildMobileNav(ThemeData theme, ThemeProvider tp) {
+    final scheme = theme.colorScheme;
+    final List<NavigationDestination> destinations = [
+      for (var i = 0; i < 5; i++)
+        NavigationDestination(
+          icon: KeyedSubtree(
+            key: _navKeys[i],
+            child: Icon(_icons[i]),
+          ),
+          label: _labels[i],
+        ),
+    ];
+
+    // 停靠式底栏
+    if (!tp.floatingNav) {
+      return NavigationBar(
+        selectedIndex: _currentIndex,
+        onDestinationSelected: _onTabSelected,
+        destinations: destinations,
+      );
+    }
+
+    // 悬浮胶囊导航：毛玻璃底板 + 透明 NavigationBar
+    // 悬浮样式由外层 SafeArea 负责底部安全区，去掉 NavigationBar 内部的底栏内边距
+    final navBar = MediaQuery.removePadding(
+      context: context,
+      removeBottom: true,
+      child: NavigationBar(
+        selectedIndex: _currentIndex,
+        onDestinationSelected: _onTabSelected,
+        destinations: destinations,
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        shadowColor: Colors.transparent,
+      ),
+    );
+
+    final radius = BorderRadius.circular(AppRadii.pill);
+    final floating = tp.acrylicEffect
+        ? AppGlass(
+            borderRadius: radius,
+            opacity: tp.acrylicOpacity,
+            blur: 28,
+            child: navBar,
+          )
+        : ClipRRect(
+            borderRadius: radius,
+            child: Material(
+              color: scheme.surfaceContainerLow,
+              child: navBar,
+            ),
+          );
+
+    return SafeArea(
+      top: false,
+      minimum: const EdgeInsets.only(bottom: 6),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        child: floating,
+      ),
+    );
+  }
+}
+
+/// 桌面侧栏导航项：选中为 primaryContainer 胶囊。
+class _SidebarTile extends StatelessWidget {
+  const _SidebarTile({
+    required this.icon,
+    required this.iconKey,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final Key iconKey;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Material(
+      color: selected ? scheme.primaryContainer : Colors.transparent,
+      borderRadius: BorderRadius.circular(AppRadii.md),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Row(
+            children: [
+              KeyedSubtree(
+                key: iconKey,
+                child: Icon(
+                  icon,
+                  size: 20,
+                  color: selected
+                      ? scheme.onPrimaryContainer
+                      : scheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  label,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontSize: 14,
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                    color: selected ? scheme.onPrimaryContainer : scheme.onSurface,
+                  ),
+                ),
+              ),
+              if (selected)
+                Container(
+                  width: 6,
+                  height: 6,
+                  decoration: BoxDecoration(
+                    color: scheme.onPrimaryContainer.withAlpha(150),
+                    shape: BoxShape.circle,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 保留各页状态，切换时整体淡入。
+class _FadeIndexedStack extends StatefulWidget {
+  const _FadeIndexedStack({required this.index, required this.children});
+
+  final int index;
+  final List<Widget> children;
+
+  @override
+  State<_FadeIndexedStack> createState() => _FadeIndexedStackState();
+}
+
+class _FadeIndexedStackState extends State<_FadeIndexedStack>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 220),
+      value: 1,
+    );
+  }
+
+  @override
+  void didUpdateWidget(covariant _FadeIndexedStack oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.index != widget.index) {
+      _controller.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FadeTransition(
+      opacity: CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic),
+      child: IndexedStack(
+        index: widget.index,
+        children: widget.children,
       ),
     );
   }

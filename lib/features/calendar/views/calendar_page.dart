@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import 'package:tyme/tyme.dart' as tyme;
 
 import '../../../core/theme/theme_provider.dart';
+import '../../../core/ui/app_ui.dart';
 import '../models/calendar_models.dart';
 import '../providers/calendar_provider.dart';
 
@@ -26,24 +27,23 @@ class _CalendarPageState extends State<CalendarPage> {
         (tp.themeMode == ThemeMode.system &&
             MediaQuery.platformBrightnessOf(context) == Brightness.dark);
     final p = Theme.of(context).colorScheme.primary;
-    final t = isDark ? const Color(0xFFE0D5C8) : const Color(0xFF4A3728);
+    final t = Theme.of(context).colorScheme.onSurface;
 
     return ChangeNotifierProvider(
       create: (_) => CalendarProvider(),
       child: Consumer<CalendarProvider>(
         builder: (ctx, cal, _) {
-          return Scaffold(
-            appBar: AppBar(
-              title: const Text('万年历'),
-              actions: [
-                IconButton(
-                  icon: const Icon(Icons.today),
-                  tooltip: '回到今天',
-                  onPressed: () => cal.goToToday(),
-                ),
-              ],
-            ),
-            body: LayoutBuilder(
+          return AppPage(
+            title: '日历',
+            subtitle: '万年历 · 宜忌 · 节气',
+            actions: [
+              AppActionButton(
+                icon: Icons.today_rounded,
+                tooltip: '回到今天',
+                onPressed: () => cal.goToToday(),
+              ),
+            ],
+            child: LayoutBuilder(
               builder: (ctx, constraints) {
                 final isWide = constraints.maxWidth >= 600;
                 return Column(
@@ -161,7 +161,7 @@ class _CalendarPageState extends State<CalendarPage> {
     const weekdays = ['一', '二', '三', '四', '五', '六', '日'];
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF5F0EB),
+        color: Theme.of(context).colorScheme.surfaceContainerHigh,
         border: Border(
           bottom: BorderSide(color: p.withAlpha(60)),
           top: BorderSide(color: p.withAlpha(40)),

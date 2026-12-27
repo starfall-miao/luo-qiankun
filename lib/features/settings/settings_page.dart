@@ -10,6 +10,7 @@ import 'package:lucide_flutter/lucide_flutter.dart';
 
 import '../../core/theme/theme_provider.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/ui/app_ui.dart';
 import '../../core/utils/constants.dart';
 import '../../core/utils/logger.dart';
 import 'settings_provider.dart';
@@ -49,21 +50,18 @@ class _SettingsPageState extends State<SettingsPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final bgColor = isDark ? const Color(0xFF1A1A2E) : const Color(0xFFF5F0EB);
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('百宝箱')),
-      body: Container(
-        color: bgColor,
-        child: LayoutBuilder(
+    return AppPage(
+      title: '百宝箱',
+      subtitle: '画像 · 教程 · 主题 · AI 配置',
+      child: LayoutBuilder(
           builder: (ctx, constraints) {
             final width = constraints.maxWidth;
             final list = ListView(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               children: [
                 // 👤 用户画像（置顶）
-                _buildSectionHeader(theme, '用户画像', icon: LucideIcons.users),
+                _buildSectionHeader('用户画像', icon: LucideIcons.users),
                 const SizedBox(height: 8),
                 Consumer<UserProvider>(
                   builder: (ctx, up, _) => _buildCard(
@@ -97,7 +95,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 const SizedBox(height: 16),
 
                 // 📖 易学入门教程（百宝箱主打功能）
-                _buildSectionHeader(theme, '易学入门教程', icon: LucideIcons.book),
+                _buildSectionHeader('易学入门教程', icon: LucideIcons.book),
                 const SizedBox(height: 8),
                 _buildCard(
                   Column(children: [
@@ -113,31 +111,33 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
                 const SizedBox(height: 16),
 
-                _buildSectionHeader(theme, '主题与配色', icon: LucideIcons.palette),
+                _buildSectionHeader('主题与配色', icon: LucideIcons.palette),
                 const SizedBox(height: 8),
-                _buildThemeModeCard(theme, isDark),
+                _buildThemeModeCard(),
                 const SizedBox(height: 8),
-                _buildColorSchemeSelector(theme, isDark),
+                _buildColorSchemeSelector(),
                 const SizedBox(height: 8),
                 _buildAcrylicToggle(theme),
+                const SizedBox(height: 8),
+                _buildAppearanceToggles(),
                 const SizedBox(height: 16),
 
-                _buildSectionHeader(theme, '字体与显示', icon: LucideIcons.type),
+                _buildSectionHeader('字体与显示', icon: LucideIcons.type),
                 const SizedBox(height: 8),
                 _buildFontSettings(theme),
                 const SizedBox(height: 16),
 
-                _buildSectionHeader(theme, '排盘规则', icon: LucideIcons.sliders),
+                _buildSectionHeader('排盘规则', icon: LucideIcons.sliders),
                 const SizedBox(height: 8),
                 _buildRuleSettings(theme),
                 const SizedBox(height: 16),
 
-                _buildSectionHeader(theme, '显示要素', icon: LucideIcons.eye),
+                _buildSectionHeader('显示要素', icon: LucideIcons.eye),
                 const SizedBox(height: 8),
                 _buildDisplaySettings(theme),
                 const SizedBox(height: 16),
 
-                _buildSectionHeader(theme, '调试与日志', icon: LucideIcons.terminal),
+                _buildSectionHeader('调试与日志', icon: LucideIcons.terminal),
                 const SizedBox(height: 8),
                 _buildDebugSettings(theme),
                 const SizedBox(height: 8),
@@ -156,17 +156,17 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
                 const SizedBox(height: 16),
 
-                _buildSectionHeader(theme, '小工具', icon: LucideIcons.wrench),
+                _buildSectionHeader('小工具', icon: LucideIcons.wrench),
                 const SizedBox(height: 8),
                 _buildCompassEntry(theme),
                 const SizedBox(height: 16),
 
-                _buildSectionHeader(theme, 'AI 解卦配置', icon: LucideIcons.sparkles),
+                _buildSectionHeader('AI 解卦配置', icon: LucideIcons.sparkles),
                 const SizedBox(height: 8),
                 _buildAISettings(theme),
                 const SizedBox(height: 16),
 
-                _buildSectionHeader(theme, '信息', icon: LucideIcons.info),
+                _buildSectionHeader('信息', icon: LucideIcons.info),
                 const SizedBox(height: 8),
                 _buildAboutButton(theme),
                 const SizedBox(height: 8),
@@ -209,37 +209,20 @@ class _SettingsPageState extends State<SettingsPage> {
             return list;
           },
         ),
-      ),
     );
   }
 
   // ──────────────── 辅助组件 ────────────────
 
-  Widget _buildSectionHeader(ThemeData theme, String title, {IconData? icon}) {
-    return Padding(
-      padding: const EdgeInsets.only(left: 4, bottom: 4),
-      child: Row(children: [
-        if (icon != null) ...[
-          Icon(icon, size: 16, color: theme.colorScheme.primary),
-          const SizedBox(width: 6),
-        ],
-        Text(title,
-            style: theme.textTheme.titleSmall?.copyWith(
-              color: theme.colorScheme.primary,
-              fontWeight: FontWeight.w600,
-            )),
-      ]),
-    );
+  Widget _buildSectionHeader(String title, {IconData? icon}) {
+    return SectionHeader(title: title, icon: icon);
   }
 
   Widget _buildCard(Widget child) {
-    return Card(
-      elevation: 0,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        child: child,
-      ),
+    return SectionCard(
+      radius: AppRadii.group,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      child: child,
     );
   }
 
@@ -249,35 +232,81 @@ class _SettingsPageState extends State<SettingsPage> {
     String subtitle = '',
     Widget? trailing,
   }) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return Row(
       children: [
-        Icon(icon, size: 20, color: const Color(0xFF8D6E63)),
+        Container(
+          width: 34,
+          height: 34,
+          decoration: BoxDecoration(
+            color: scheme.primaryContainer,
+            borderRadius: BorderRadius.circular(11),
+          ),
+          child: Icon(icon, size: 19, color: scheme.onPrimaryContainer),
+        ),
         const SizedBox(width: 12),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
+              Text(
+                title,
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w500,
+                  color: scheme.onSurface,
+                  height: 1.25,
+                ),
+              ),
               if (subtitle.isNotEmpty)
-                Text(subtitle, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Text(
+                    subtitle,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
             ],
           ),
         ),
-        if (trailing != null) trailing,
+        if (trailing != null) ...[
+          const SizedBox(width: 8),
+          trailing,
+        ],
       ],
     );
   }
 
   Widget _buildSwitchRow(String title, String subtitle, bool value, ValueChanged<bool> onChanged) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return Row(
       children: [
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
+              Text(
+                title,
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w500,
+                  color: scheme.onSurface,
+                ),
+              ),
               if (subtitle.isNotEmpty)
-                Text(subtitle, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Text(
+                    subtitle,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
             ],
           ),
         ),
@@ -288,75 +317,51 @@ class _SettingsPageState extends State<SettingsPage> {
 
   // ──────────────── 主题与配色 ────────────────
 
-  Widget _buildThemeModeCard(ThemeData theme, bool isDark) {
+  Widget _buildThemeModeCard() {
     final tp = context.watch<ThemeProvider>();
-    final mode = tp.themeMode;
-
     return _buildCard(
-      Row(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-        children: [
-          _modeChip(Icons.light_mode, '浅色', ThemeMode.light, mode, tp),
-          _modeChip(Icons.dark_mode, '深色', ThemeMode.dark, mode, tp),
-          _modeChip(Icons.auto_mode, '跟随系统', ThemeMode.system, mode, tp),
-        ],
-      ),
-    );
-  }
-
-  Widget _modeChip(IconData icon, String label, ThemeMode target, ThemeMode current, ThemeProvider provider) {
-    final isSelected = current == target;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bg = isDark ? const Color(0xFF2C2C2C) : const Color(0xFFF9F6F2);
-
-    return GestureDetector(
-      onTap: () {
-        provider.setThemeMode(target);
-        Logger.instance.info('主题模式: $label');
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(
-          color: isSelected ? Theme.of(context).colorScheme.primary : bg,
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(
-            color: isSelected
-                ? Theme.of(context).colorScheme.primary
-                : (isDark ? const Color(0xFF555555) : const Color(0xFFD0C8B8)),
-            width: isSelected ? 2 : 1,
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon,
-                size: 18,
-                color: isSelected
-                    ? Colors.white
-                    : (isDark ? const Color(0xFFE0D5C8).withAlpha(180) : const Color(0xFF4A3728).withAlpha(180))),
-            const SizedBox(width: 6),
-            Text(label,
-                style: TextStyle(
-                    fontSize: 12,
-                    color: isSelected
-                        ? Colors.white
-                        : (isDark ? const Color(0xFFE0D5C8) : const Color(0xFF4A3728)))),
+      SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: SegmentedPill<ThemeMode>(
+          value: tp.themeMode,
+          onChanged: (mode) {
+            tp.setThemeMode(mode);
+            Logger.instance.info(
+                '主题模式: ${mode == ThemeMode.light ? "浅色" : mode == ThemeMode.dark ? "深色" : "跟随系统"}');
+          },
+          segments: const [
+            AppSegment(
+              value: ThemeMode.light,
+              label: '浅色',
+              icon: Icons.light_mode_rounded,
+            ),
+            AppSegment(
+              value: ThemeMode.dark,
+              label: '深色',
+              icon: Icons.dark_mode_rounded,
+            ),
+            AppSegment(
+              value: ThemeMode.system,
+              label: '跟随系统',
+              icon: Icons.brightness_auto_rounded,
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildColorSchemeSelector(ThemeData theme, bool isDark) {
+  Widget _buildColorSchemeSelector() {
     final tp = context.watch<ThemeProvider>();
+    final scheme = Theme.of(context).colorScheme;
     final current = tp.colorSchemeType;
 
     return _buildCard(
       Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('配色方案', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
-          const SizedBox(height: 8),
+          Text('配色方案', style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 10),
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -368,29 +373,48 @@ class _SettingsPageState extends State<SettingsPage> {
                   tp.setColorScheme(type);
                   Logger.instance.info('配色方案: ${type.label}');
                 },
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  curve: Curves.easeOutCubic,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   decoration: BoxDecoration(
-                    color: selected ? p : (isDark ? const Color(0xFF2C2C2C) : Colors.white),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: selected ? p : (isDark ? const Color(0xFF444444) : const Color(0xFFE0D5C8))),
+                    color: selected
+                        ? scheme.primaryContainer
+                        : scheme.surfaceContainerHigh,
+                    borderRadius: BorderRadius.circular(AppRadii.pill),
+                    border: Border.all(
+                      color: selected ? scheme.primary : Colors.transparent,
+                      width: 1.4,
+                    ),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Container(
-                        width: 12, height: 12,
+                        width: 18,
+                        height: 18,
                         decoration: BoxDecoration(
                           color: p,
                           shape: BoxShape.circle,
-                          border: Border.all(color: selected ? Colors.white : Colors.transparent, width: 1),
+                          border: Border.all(
+                            color: Colors.white.withAlpha(120),
+                            width: 1,
+                          ),
                         ),
                       ),
-                      const SizedBox(width: 6),
-                      Text(type.label,
-                          style: TextStyle(
-                              fontSize: 13,
-                              color: selected ? Colors.white : (isDark ? const Color(0xFFE0D5C8) : const Color(0xFF4A3728)))),
+                      const SizedBox(width: 8),
+                      Text(
+                        type.label,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight:
+                              selected ? FontWeight.w600 : FontWeight.w500,
+                          color: selected
+                              ? scheme.onPrimaryContainer
+                              : scheme.onSurfaceVariant,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -414,6 +438,36 @@ class _SettingsPageState extends State<SettingsPage> {
           value: tp.acrylicEffect,
           onChanged: (v) => tp.setAcrylicEffect(v),
         ),
+      ),
+    );
+  }
+
+  /// 外观增强：纯黑模式 + 移动端导航样式（对齐 FlClash 的外观选项）
+  Widget _buildAppearanceToggles() {
+    final tp = context.watch<ThemeProvider>();
+    return _buildCard(
+      Column(
+        children: [
+          _buildSettingRow(
+            icon: Icons.contrast,
+            title: '纯黑模式',
+            subtitle: '深色主题使用纯黑背景（OLED 更省电）',
+            trailing: Switch(
+              value: tp.pureBlack,
+              onChanged: (v) => tp.setPureBlack(v),
+            ),
+          ),
+          const Divider(height: 1, indent: 46),
+          _buildSettingRow(
+            icon: Icons.navigation_outlined,
+            title: '浮动导航栏',
+            subtitle: '移动端使用悬浮胶囊式底部导航',
+            trailing: Switch(
+              value: tp.floatingNav,
+              onChanged: (v) => tp.setFloatingNav(v),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -670,8 +724,7 @@ class _SettingsPageState extends State<SettingsPage> {
   // ──────────────── 🧭 小工具 ────────────────
 
   Widget _buildCompassEntry(ThemeData theme) {
-    final isDark = theme.brightness == Brightness.dark;
-    final t = isDark ? const Color(0xFFE0D5C8) : const Color(0xFF4A3728);
+    final t = Theme.of(context).colorScheme.onSurface;
     return _buildCard(
       ListTile(
         leading: Icon(Icons.explore, color: theme.colorScheme.primary),
@@ -1260,30 +1313,60 @@ class _SettingsPageState extends State<SettingsPage> {
     required String subtitle,
     VoidCallback? onTap,
   }) {
-    final t = Theme.of(context);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final enabled = onTap != null;
     return InkWell(
       onTap: onTap,
+      borderRadius: BorderRadius.circular(AppRadii.md),
       child: Opacity(
-        opacity: enabled ? 1.0 : 0.5,
+        opacity: enabled ? 1.0 : 0.55,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           child: Row(
             children: [
-              Icon(icon, size: 20, color: t.colorScheme.primary),
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: scheme.primaryContainer,
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: Icon(icon, size: 19, color: scheme.onPrimaryContainer),
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title, style: TextStyle(fontSize: 14, color: t.colorScheme.onSurface)),
-                    const SizedBox(height: 2),
-                    Text(subtitle, style: TextStyle(fontSize: 12, color: t.colorScheme.onSurface.withAlpha(150))),
+                    Text(
+                      title,
+                      style: theme.textTheme.bodyLarge?.copyWith(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w500,
+                        color: scheme.onSurface,
+                        height: 1.25,
+                      ),
+                    ),
+                    if (subtitle.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text(
+                          subtitle,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
                   ],
                 ),
               ),
               if (enabled)
-                const Icon(Icons.edit_outlined, size: 16, color: Colors.grey),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  size: 22,
+                  color: scheme.onSurfaceVariant,
+                ),
             ],
           ),
         ),
@@ -1304,7 +1387,7 @@ class _SettingsPageState extends State<SettingsPage> {
             icon: Icons.info_outline,
             title: '关于落·乾坤',
             subtitle: '版本 ${AppConstants.appVersion}',
-            trailing: const Icon(Icons.chevron_right, color: Colors.grey),
+            trailing: Icon(Icons.chevron_right_rounded, color: Theme.of(context).colorScheme.onSurfaceVariant),
           ),
         ),
       ),

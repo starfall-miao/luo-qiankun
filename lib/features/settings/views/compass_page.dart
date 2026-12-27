@@ -12,9 +12,8 @@ class CompassPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final t = isDark ? const Color(0xFFE0D5C8) : const Color(0xFF4A3728);
-    final bg = isDark ? const Color(0xFF1A1A2E) : const Color(0xFFF5F0EB);
+    final t = Theme.of(context).colorScheme.onSurface;
+    final bg = Theme.of(context).colorScheme.surface;
 
     return Scaffold(
       appBar: AppBar(

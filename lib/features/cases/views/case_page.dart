@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import '../../../core/ui/app_ui.dart';
 import '../../../core/utils/logger.dart';
 import '../../../core/utils/dialog_utils.dart';
 import '../../../core/services/ai_service.dart';
@@ -70,44 +71,37 @@ class _CasePageState extends State<CasePage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('卦例库'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.file_download_outlined),
-            tooltip: '导出卦例',
-            onPressed: () => _exportCases(context),
-          ),
-          IconButton(
-            icon: const Icon(Icons.file_upload_outlined),
-            tooltip: '导入卦例',
-            onPressed: () => _importCases(context),
-          ),
-          IconButton(
-            icon: const Icon(Icons.search),
-            onPressed: () => _showSearch(context),
-          ),
-        ],
-      ),
-      body: Consumer<CaseProvider>(
+    return AppPage(
+      title: '卦例',
+      subtitle: '保存 · 回看 · AI 解卦',
+      actions: [
+        AppActionButton(
+          icon: Icons.file_download_outlined,
+          tooltip: '导出卦例',
+          onPressed: () => _exportCases(context),
+        ),
+        AppActionButton(
+          icon: Icons.file_upload_outlined,
+          tooltip: '导入卦例',
+          onPressed: () => _importCases(context),
+        ),
+        AppActionButton(
+          icon: Icons.search_rounded,
+          tooltip: '搜索卦例',
+          onPressed: () => _showSearch(context),
+        ),
+      ],
+      child: Consumer<CaseProvider>(
         builder: (ctx, provider, _) {
           if (provider.isLoading) {
             return const Center(child: CircularProgressIndicator());
           }
           final cases = provider.cases;
           if (cases.isEmpty) {
-            return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.bookmark_border, size: 64, color: theme.colorScheme.onSurfaceVariant),
-                  const SizedBox(height: 16),
-                  Text('暂无卦例', style: theme.textTheme.titleMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-                  const SizedBox(height: 8),
-                  Text('排盘后可将结果保存为卦例', style: theme.textTheme.bodySmall),
-                ],
-              ),
+            return const AppEmptyState(
+              icon: Icons.bookmark_border_rounded,
+              title: '暂无卦例',
+              message: '排盘后可将结果保存为卦例',
             );
           }
           return Column(
@@ -144,10 +138,9 @@ class _CasePageState extends State<CasePage> {
   }
 
   Widget _buildCaseCard(BuildContext context, CaseModel c, ThemeData theme) {
-    final isDark = theme.brightness == Brightness.dark;
     // 后台解卦中标识（由 AiSolveManager 驱动，弹窗关闭也在跑）
     final solving = AiSolveManager.instance.isSolving(c.id);
-    final t = isDark ? const Color(0xFFE0D5C8) : const Color(0xFF4A3728);
+    final t = Theme.of(context).colorScheme.onSurface;
     final ago = _timeAgo(c.createdAt);
     return Card(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -654,7 +647,7 @@ class _CasePageState extends State<CasePage> {
     }
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final t = isDark ? const Color(0xFFE0D5C8) : const Color(0xFF4A3728);
+    final t = Theme.of(context).colorScheme.onSurface;
     // 小六壬/大六壬自定义排盘摘要（PaipanResult/BaziResult 无法解析时兜底展示）
     final customSummary = _tryParseCustomPaipan(c.paipanData);
     // 小六壬 / 大六壬 结构化结果（详情页保存图片用）
@@ -674,7 +667,7 @@ class _CasePageState extends State<CasePage> {
       context: context,
       isScrollControlled: true,
       constraints: sheetConstraints,
-      backgroundColor: isDark ? const Color(0xFF1A1A2E) : const Color(0xFFF5F0EB),
+      backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
@@ -838,7 +831,7 @@ class _CasePageState extends State<CasePage> {
                   width: double.infinity,
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF2C2C2C) : Colors.white.withAlpha(200),
+                    color: Theme.of(context).colorScheme.surfaceContainerHigh.withAlpha(200),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(c.notes!,
@@ -882,9 +875,9 @@ class _CasePageState extends State<CasePage> {
                   width: double.infinity,
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF2C2C2C) : const Color(0xFFF9F6F2),
+                    color: Theme.of(context).colorScheme.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: isDark ? const Color(0xFF444444) : const Color(0xFFE0D5C8)),
+                    border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
                   ),
                   child: Text(customSummary,
                       style: TextStyle(fontSize: 13, height: 1.6, color: t)),
@@ -897,9 +890,9 @@ class _CasePageState extends State<CasePage> {
                   width: double.infinity,
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF2C2C2C) : const Color(0xFFF9F6F2),
+                    color: Theme.of(context).colorScheme.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: isDark ? const Color(0xFF444444) : const Color(0xFFE0D5C8)),
+                    border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
                   ),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text('卦名：${_displayGuaName(c.guaName)}',
@@ -1213,7 +1206,7 @@ class _CasePageState extends State<CasePage> {
   /// 八字详情展示
   Widget _buildBaziDetail(BaziResult r, Color t, bool isDark, BuildContext ctx) {
     final p = Theme.of(ctx).colorScheme.primary;
-    final b = isDark ? const Color(0xFF444444) : const Color(0xFFE0D5C8);
+    final b = Theme.of(context).colorScheme.outlineVariant;
     const wxColors = <String, Color>{
       '木': Color(0xFF4CAF50), '火': Color(0xFFE53935),
       '土': Color(0xFF8D6E63), '金': Color(0xFFFFB300),
@@ -1282,7 +1275,7 @@ class _CasePageState extends State<CasePage> {
       width: double.infinity,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF2C2C2C) : Colors.white.withAlpha(200),
+        color: Theme.of(context).colorScheme.surfaceContainerHigh.withAlpha(200),
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: b),
       ),
@@ -1314,7 +1307,7 @@ class _CasePageState extends State<CasePage> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF1E1E1E) : const Color(0xFFF9F6F2),
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(6),
               border: Border.all(color: b.withAlpha(50)),
             ),
@@ -1383,7 +1376,7 @@ class _CasePageState extends State<CasePage> {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF1E1E1E) : const Color(0xFFF9F6F2),
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(8),
               border: Border.all(color: b.withAlpha(60)),
             ),
@@ -1408,7 +1401,7 @@ class _CasePageState extends State<CasePage> {
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF1E1E1E) : const Color(0xFFF9F6F2),
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(color: b.withAlpha(60)),
               ),
@@ -1456,7 +1449,7 @@ class _CasePageState extends State<CasePage> {
                         margin: const EdgeInsets.only(right: 6),
                         padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
                         decoration: BoxDecoration(
-                          color: isDark ? const Color(0xFF2C2C2C) : const Color(0xFFF9F6F2),
+                          color: Theme.of(context).colorScheme.surfaceContainerHighest,
                           borderRadius: BorderRadius.circular(8),
                           border: Border.all(color: b.withAlpha(60)),
                         ),
@@ -1488,7 +1481,7 @@ class _CasePageState extends State<CasePage> {
             Container(
               padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF2C2C2C) : const Color(0xFFF9F6F2),
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(color: b.withAlpha(60)),
               ),
@@ -1692,9 +1685,9 @@ class _CasePageState extends State<CasePage> {
       width: double.infinity,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF2C2C2C) : Colors.white.withAlpha(200),
+        color: Theme.of(context).colorScheme.surfaceContainerHigh.withAlpha(200),
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: isDark ? const Color(0xFF444444) : const Color(0xFFE0D5C8)),
+        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1919,8 +1912,7 @@ class _ManualDuanYuEditorState extends State<_ManualDuanYuEditor> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final p = theme.colorScheme.primary;
-    final isDark = theme.brightness == Brightness.dark;
-    final t = isDark ? const Color(0xFFE0D5C8) : const Color(0xFF4A3728);
+    final t = Theme.of(context).colorScheme.onSurface;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(12),
@@ -3341,8 +3333,7 @@ class _AiChatSectionState extends State<_AiChatSection> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final p = theme.colorScheme.primary;
-    final isDark = theme.brightness == Brightness.dark;
-    final t = isDark ? const Color(0xFFE0D5C8) : const Color(0xFF4A3728);
+    final t = Theme.of(context).colorScheme.onSurface;
 
     return Card(
       key: _cardKey,
@@ -3358,7 +3349,7 @@ class _AiChatSectionState extends State<_AiChatSection> {
               _buildStartButton(p),
             // AI 对话历史
             ..._messages.asMap().entries.map((e) =>
-                _buildMessageCard(e.key, e.value, p, isDark, t)),
+                _buildMessageCard(e.key, e.value, p, t)),
             // 有 AI 回复时显示追问输入（流式中隐藏防并发）
             if (_hasAssistantReply && !_loading && !_streaming)
               _buildFollowUpInput(p),
@@ -3580,10 +3571,10 @@ class _AiChatSectionState extends State<_AiChatSection> {
 
   /// 单条对话消息卡片：错误 / 用户 / AI 三种样式。
   Widget _buildMessageCard(
-      int i, AiMessage m, Color p, bool isDark, Color t) {
+      int i, AiMessage m, Color p, Color t) {
     final isUser = m.role == 'user';
     final isError = m.role == 'error';
-    final errColor = isDark ? const Color(0xFFE08A8A) : const Color(0xFFC0392B);
+    final errColor = Theme.of(context).colorScheme.error;
     // 诊断：记录消息渲染时的内容长度
     Logger.instance.info('AI消息渲染', 'idx=$i role=${m.role} len=${m.content.length}');
     return Container(
@@ -3591,10 +3582,10 @@ class _AiChatSectionState extends State<_AiChatSection> {
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
         color: isError
-            ? (isDark ? const Color(0xFF3A2020) : const Color(0xFFFBEAEA))
+            ? Theme.of(context).colorScheme.errorContainer
             : isUser
-                ? (isDark ? const Color(0xFF2C2C2C) : const Color(0xFFF0EDE8))
-                : (isDark ? const Color(0xFF252535) : const Color(0xFFFAF6F0)),
+                ? (Theme.of(context).colorScheme.surfaceContainerHighest)
+                : Theme.of(context).colorScheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(
           color: isError
@@ -3932,13 +3923,12 @@ class _ThinkingCollapseBoxState extends State<_ThinkingCollapseBox> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final t = isDark ? const Color(0xFFE0D5C8) : const Color(0xFF4A3728);
+    final t = Theme.of(context).colorScheme.onSurface;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E1E28) : const Color(0xFFF3EDE4),
+        color: theme.colorScheme.surfaceContainerHigh,
         borderRadius: BorderRadius.circular(6),
         border: Border.all(color: t.withAlpha(30)),
       ),

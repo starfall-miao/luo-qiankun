@@ -153,9 +153,8 @@ class _DaLiuRenPageState extends State<DaLiuRenPage> {
   Widget build(BuildContext context) {
     final p = Theme.of(context).colorScheme.primary;
     final t = Theme.of(context).colorScheme.onSurface;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bg = isDark ? const Color(0xFF2C2C2C) : const Color(0xFFF9F6F2);
-    final b = isDark ? const Color(0xFF444444) : const Color(0xFFE0D5C8);
+    final bg = Theme.of(context).colorScheme.surfaceContainerHighest;
+    final b = Theme.of(context).colorScheme.outlineVariant;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(12),

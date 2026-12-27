@@ -6,7 +6,9 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/theme_provider.dart';
+import '../../../core/ui/app_ui.dart';
 import '../../../core/utils/logger.dart';
 import '../../../core/utils/dialog_utils.dart';
 import '../../../shared/widgets/gua_screenshot_template.dart';
@@ -78,143 +80,115 @@ class _PaipanPageState extends State<PaipanPage> with SingleTickerProviderStateM
     final theme = Theme.of(context);
     final tp = context.watch<ThemeProvider>();
     final pr = context.watch<PaipanProvider>();
+    final scheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
-    final p = tp.colorSchemeType.primary;
-    final t = isDark ? const Color(0xFFE0D5C8) : const Color(0xFF4A3728);
-    final b = isDark ? const Color(0xFF444444) : const Color(0xFFE0D5C8);
-    final c = isDark ? const Color(0xFF2C2C2C) : Colors.white;
+    final p = scheme.primary;
+    final t = scheme.onSurface;
+    final b = scheme.outlineVariant;
+    final c = scheme.surfaceContainerLow;
 
-    return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF1A1A2E) : const Color(0xFFF5F0EB),
-      body: NestedScrollView(
-        headerSliverBuilder: (ctx, innerScrolled) => [
-          // ── AppBar 标题栏（沉浸模式隐藏）──
-          if (!tp.immersiveMode)
-            SliverAppBar(
-              floating: true,
-              snap: true,
-              title: Text('排盘 · ${_tabIndex == 0 ? "六爻" : _tabIndex == 1 ? "梅花" : _tabIndex == 2 ? "八字" : _tabIndex == 3 ? "小六壬" : "大六壬"}',
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-              actions: [
-                IconButton(
-                  icon: Icon(tp.themeMode == ThemeMode.dark ? Icons.light_mode : Icons.dark_mode,
-                      color: const Color(0xFFD4A574)),
-                  onPressed: () => tp.toggleTheme(),
-                ),
-              ],
-            ),
+    return AppPage(
+      title: '排盘',
+      subtitle: '六爻 · 梅花 · 八字 · 小六壬 · 大六壬',
+      showHeader: !tp.immersiveMode,
+      actions: [
+        AppActionButton(
+          icon: tp.themeMode == ThemeMode.dark
+              ? Icons.light_mode_rounded
+              : Icons.dark_mode_rounded,
+          tooltip: '切换主题',
+          onPressed: () => tp.toggleTheme(),
+        ),
+      ],
+      floatingActionButton: FloatingActionButton.small(
+        backgroundColor: scheme.primaryContainer,
+        foregroundColor: scheme.onPrimaryContainer,
+        elevation: 0,
+        onPressed: () => tp.setImmersiveMode(!tp.immersiveMode),
+        child: Icon(tp.immersiveMode
+            ? Icons.fullscreen_exit_rounded
+            : Icons.fullscreen_rounded),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
           // 渲染检测条（仅调试模式显示）
           if (tp.renderDebug && !tp.immersiveMode)
-            SliverToBoxAdapter(
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 2, 20, 6),
               child: Container(
-                color: Colors.green.shade100,
-                padding: const EdgeInsets.all(8),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: scheme.tertiaryContainer,
+                  borderRadius: BorderRadius.circular(AppRadii.md),
+                ),
                 child: Row(children: [
-                  Icon(Icons.check_circle, size: 16, color: Colors.green.shade700),
+                  Icon(Icons.check_circle,
+                      size: 16, color: scheme.onTertiaryContainer),
                   const SizedBox(width: 6),
                   Text('渲染检测：页面正常',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Colors.green.shade800)),
+                      style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          color: scheme.onTertiaryContainer)),
                 ]),
               ),
             ),
-          // Tab 行（分段式胶囊按钮，统一五个术数切换样式）
+          // 术数切换：胶囊分段控件
           if (!tp.immersiveMode)
-            SliverToBoxAdapter(
-              child: Container(
-                decoration: BoxDecoration(
-                  color: c,
-                  border: Border(bottom: BorderSide(color: b.withAlpha(80))),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: SegmentedPill<int>(
+                  value: _tabIndex,
+                  onChanged: (idx) {
+                    if (idx == _tabIndex) return;
+                    setState(() => _tabIndex = idx);
+                    const names = ['六爻', '梅花', '八字', '小六壬', '大六壬'];
+                    _log.info('切换选项卡: ${names.length > idx ? names[idx] : ""}');
+                  },
+                  segments: const [
+                    AppSegment(value: 0, label: '六爻'),
+                    AppSegment(value: 1, label: '梅花'),
+                    AppSegment(value: 2, label: '八字'),
+                    AppSegment(value: 3, label: '小六壬'),
+                    AppSegment(value: 4, label: '大六壬'),
+                  ],
                 ),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(children: [
-                    _tabBtn('六爻', 0, p, isDark),
-                    _tabBtn('梅花', 1, p, isDark),
-                    _tabBtn('八字', 2, p, isDark),
-                    _tabBtn('小六壬', 3, p, isDark),
-                    _tabBtn('大六壬', 4, p, isDark),
-                ]),
-              ),
               ),
             ),
-        ],
-        body: LayoutBuilder(
-          builder: (ctx, constraints) {
-            final width = constraints.maxWidth;
-            final horizontalPadding = width >= 600 ? 32.0 : 12.0;
-            final content = _tabIndex == 0
-                ? _liuyaoContent(context, pr, p, t, b, c, isDark)
-                : _tabIndex == 1
-                    ? _meihuaContent(context, pr, p, t, b, c, isDark)
-                    : _tabIndex == 2
-                        ? const BaziPage()
-                        : _tabIndex == 3
-                            ? const XiaoLiuRenPage()
-                            : const DaLiuRenPage();
-            return SingleChildScrollView(
-              padding: EdgeInsets.symmetric(horizontal: horizontalPadding, vertical: 12),
-              child: Center(
-                // 桌面宽屏时限制最大宽度，避免文字行过长影响阅读
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: width >= 1400 ? 1200.0 : double.infinity,
+          const SizedBox(height: 4),
+          Expanded(
+            child: LayoutBuilder(
+              builder: (ctx, constraints) {
+                final width = constraints.maxWidth;
+                final horizontalPadding = width >= 600 ? 32.0 : 16.0;
+                final content = _tabIndex == 0
+                    ? _liuyaoContent(context, pr, p, t, b, c, isDark)
+                    : _tabIndex == 1
+                        ? _meihuaContent(context, pr, p, t, b, c, isDark)
+                        : _tabIndex == 2
+                            ? const BaziPage()
+                            : _tabIndex == 3
+                                ? const XiaoLiuRenPage()
+                                : const DaLiuRenPage();
+                return SingleChildScrollView(
+                  padding: EdgeInsets.fromLTRB(
+                      horizontalPadding, 12, horizontalPadding, 36),
+                  child: Center(
+                    // 桌面宽屏时限制最大宽度，避免文字行过长影响阅读
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 960),
+                      child: content,
+                    ),
                   ),
-                  child: content,
-                ),
-              ),
-            );
-          },
-        ),
-      ),
-      // 沉浸式切换按钮（右下角）
-      floatingActionButton: tp.immersiveMode
-          ? FloatingActionButton.small(
-              backgroundColor: p.withAlpha(200),
-              onPressed: () => tp.setImmersiveMode(false),
-              child: const Icon(Icons.fullscreen_exit, color: Colors.white),
-            )
-          : FloatingActionButton.small(
-              backgroundColor: p.withAlpha(150),
-              onPressed: () => tp.setImmersiveMode(true),
-              child: const Icon(Icons.fullscreen, color: Colors.white),
-            ),
-    );
-  }
-
-  Widget _tabBtn(String label, int idx, Color p, bool dark) {
-    final sel = _tabIndex == idx;
-    final txtColor = dark ? const Color(0xFFE0D5C8) : const Color(0xFF4A3728);
-    final bg = dark ? const Color(0xFF2C2C2C) : Colors.white;
-    final b = dark ? const Color(0xFF444444) : const Color(0xFFE0D5C8);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: GestureDetector(
-        onTap: () {
-          setState(() => _tabIndex = idx);
-          const names = ['六爻', '梅花', '八字', '小六壬', '大六壬'];
-          _log.info('切换选项卡: ${names.length > idx ? names[idx] : ""}');
-        },
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 18),
-          decoration: BoxDecoration(
-            color: sel ? p : bg,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: sel ? p : b.withAlpha(60), width: sel ? 1.5 : 1),
-            boxShadow: sel
-                ? [BoxShadow(color: p.withAlpha(40), blurRadius: 6, offset: const Offset(0, 2))]
-                : null,
-          ),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: sel ? FontWeight.bold : FontWeight.normal,
-              color: sel ? Colors.white : txtColor.withAlpha(170),
+                );
+              },
             ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -246,7 +220,7 @@ class _PaipanPageState extends State<PaipanPage> with SingleTickerProviderStateM
               selected: sel,
               onSelected: (v) => setState(() => _liuyaoMethod = i),
               selectedColor: p.withAlpha(40),
-              backgroundColor: dark ? const Color(0xFF2C2C2C) : const Color(0xFFF9F6F2),
+              backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
               side: BorderSide(color: sel ? p : b.withAlpha(80), width: sel ? 1.5 : 1),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
               visualDensity: VisualDensity.compact,
@@ -713,7 +687,7 @@ class _PaipanPageState extends State<PaipanPage> with SingleTickerProviderStateM
                 _emptyInputWarn = false;
               }),
               selectedColor: p.withAlpha(40),
-              backgroundColor: dark ? const Color(0xFF2C2C2C) : const Color(0xFFF9F6F2),
+              backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
               side: BorderSide(color: sel ? p : b.withAlpha(80), width: sel ? 1.5 : 1),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
               visualDensity: VisualDensity.compact,
@@ -966,7 +940,7 @@ class _PaipanPageState extends State<PaipanPage> with SingleTickerProviderStateM
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                       decoration: BoxDecoration(
-                        color: dark ? const Color(0xFF2C2C2C) : const Color(0xFFF9F6F2),
+                        color: Theme.of(context).colorScheme.surfaceContainerHighest,
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(color: b.withAlpha(80)),
                       ),
@@ -1023,7 +997,7 @@ class _PaipanPageState extends State<PaipanPage> with SingleTickerProviderStateM
                     );
                   }),
                   selectedColor: p.withAlpha(40),
-                  backgroundColor: dark ? const Color(0xFF2C2C2C) : const Color(0xFFF9F6F2),
+                  backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
                   side: BorderSide(color: sel ? p : b.withAlpha(80), width: sel ? 1.5 : 1),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                   visualDensity: VisualDensity.compact,
@@ -1529,7 +1503,7 @@ class _PaipanPageState extends State<PaipanPage> with SingleTickerProviderStateM
     } else {
       bgC = const Color(0xFFF5F5F5);
       borderC = const Color(0xFFE0E0E0);
-      txtC = const Color(0xFF4A3728);
+      txtC = Theme.of(context).colorScheme.onSurface;
       icon = Icons.info_outline;
       relationLabel = desc;
     }
@@ -1727,9 +1701,9 @@ class _BaziPageState extends State<BaziPage> {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final p = theme.colorScheme.primary;
-    final t = isDark ? const Color(0xFFE0D5C8) : const Color(0xFF4A3728);
-    final b = isDark ? const Color(0xFF444444) : const Color(0xFFE0D5C8);
-    final c = isDark ? const Color(0xFF2C2C2C) : Colors.white;
+    final t = Theme.of(context).colorScheme.onSurface;
+    final b = Theme.of(context).colorScheme.outlineVariant;
+    final c = Theme.of(context).colorScheme.surfaceContainerHigh;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(0, 0, 0, 4),
@@ -1795,7 +1769,7 @@ class _BaziPageState extends State<BaziPage> {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                       decoration: BoxDecoration(
-                        color: isDark ? const Color(0xFF2C2C2C) : const Color(0xFFF9F6F2),
+                        color: Theme.of(context).colorScheme.surfaceContainerHighest,
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(color: b.withAlpha(80)),
                       ),
@@ -1856,9 +1830,7 @@ class _BaziPageState extends State<BaziPage> {
                         selected: sel,
                         onSelected: (_) => setState(() => _hourIndex = i),
                         selectedColor: p.withAlpha(40),
-                        backgroundColor: isDark
-                            ? const Color(0xFF2C2C2C)
-                            : const Color(0xFFF9F6F2),
+                        backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
                         side: BorderSide(
                           color: sel ? p : b.withAlpha(80),
                           width: sel ? 1.5 : 1,
@@ -1929,7 +1901,7 @@ class _BaziPageState extends State<BaziPage> {
                         onSelected: (_) => setState(() => _lateZi = true),
                         selectedColor: p.withAlpha(40),
                         backgroundColor:
-                            isDark ? const Color(0xFF2C2C2C) : const Color(0xFFF9F6F2),
+                            Theme.of(context).colorScheme.surfaceContainerHighest,
                         side: BorderSide(
                             color: _lateZi ? p : b.withAlpha(80),
                             width: _lateZi ? 1.5 : 1),
@@ -1945,7 +1917,7 @@ class _BaziPageState extends State<BaziPage> {
                         onSelected: (_) => setState(() => _lateZi = false),
                         selectedColor: p.withAlpha(40),
                         backgroundColor:
-                            isDark ? const Color(0xFF2C2C2C) : const Color(0xFFF9F6F2),
+                            Theme.of(context).colorScheme.surfaceContainerHighest,
                         side: BorderSide(
                             color: !_lateZi ? p : b.withAlpha(80),
                             width: !_lateZi ? 1.5 : 1),
@@ -1967,9 +1939,7 @@ class _BaziPageState extends State<BaziPage> {
                       selected: _isMale,
                       onSelected: (_) => setState(() => _isMale = true),
                       selectedColor: p.withAlpha(40),
-                      backgroundColor: isDark
-                          ? const Color(0xFF2C2C2C)
-                          : const Color(0xFFF9F6F2),
+                      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
                       side: BorderSide(
                         color: _isMale ? p : b.withAlpha(80),
                         width: _isMale ? 1.5 : 1,
@@ -1986,9 +1956,7 @@ class _BaziPageState extends State<BaziPage> {
                       selected: !_isMale,
                       onSelected: (_) => setState(() => _isMale = false),
                       selectedColor: p.withAlpha(40),
-                      backgroundColor: isDark
-                          ? const Color(0xFF2C2C2C)
-                          : const Color(0xFFF9F6F2),
+                      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
                       side: BorderSide(
                         color: !_isMale ? p : b.withAlpha(80),
                         width: !_isMale ? 1.5 : 1,
@@ -2099,7 +2067,7 @@ class _BaziPageState extends State<BaziPage> {
       width: double.infinity,
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: dark ? const Color(0xFF2C2C2C) : const Color(0xFFF9F6F2),
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: b.withAlpha(60)),
       ),
@@ -2191,7 +2159,7 @@ class _BaziPageState extends State<BaziPage> {
           Container(
             padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 14),
             decoration: BoxDecoration(
-              color: dark ? const Color(0xFF2C2C2C) : const Color(0xFFF9F6F2),
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(8),
               border: Border.all(color: b.withAlpha(60)),
             ),
@@ -2214,7 +2182,7 @@ class _BaziPageState extends State<BaziPage> {
             Container(
               padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 14),
               decoration: BoxDecoration(
-                color: dark ? const Color(0xFF2C2C2C) : const Color(0xFFF9F6F2),
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(color: b.withAlpha(60)),
               ),
@@ -2256,7 +2224,7 @@ class _BaziPageState extends State<BaziPage> {
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
-              color: dark ? const Color(0xFF2C2C2C) : const Color(0xFFF9F6F2),
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(8),
               border: Border.all(color: b.withAlpha(60)),
             ),
@@ -2340,7 +2308,7 @@ class _BaziPageState extends State<BaziPage> {
                             decoration: BoxDecoration(
                               color: isCur
                                   ? p.withAlpha(22)
-                                  : (dark ? const Color(0xFF2C2C2C) : const Color(0xFFF9F6F2)),
+                                  : (Theme.of(context).colorScheme.surfaceContainerHighest),
                               borderRadius: BorderRadius.circular(8),
                               border: Border.all(
                                   color: isCur ? p : ganColor.withAlpha(80),
@@ -2389,7 +2357,7 @@ class _BaziPageState extends State<BaziPage> {
             Container(
               padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
               decoration: BoxDecoration(
-                color: dark ? const Color(0xFF2C2C2C) : const Color(0xFFF9F6F2),
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(color: b.withAlpha(60)),
               ),
@@ -2483,7 +2451,7 @@ class _BaziPageState extends State<BaziPage> {
         decoration: BoxDecoration(
           color: isRiZhu
               ? p.withAlpha(15)
-              : (dark ? const Color(0xFF2C2C2C) : const Color(0xFFF9F6F2)),
+              : (Theme.of(context).colorScheme.surfaceContainerHighest),
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
             color: isRiZhu ? p : b.withAlpha(60),
@@ -2825,7 +2793,7 @@ class _BaziPageState extends State<BaziPage> {
     showDialog(
       context: ctx,
       builder: (ctx2) => AlertDialog(
-        backgroundColor: dark ? const Color(0xFF1A1A2E) : const Color(0xFFF5F0EB),
+        backgroundColor: Theme.of(context).colorScheme.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         title: Row(children: [
           Container(
@@ -2878,7 +2846,7 @@ class _BaziPageState extends State<BaziPage> {
     showDialog(
       context: ctx,
       builder: (ctx2) => AlertDialog(
-        backgroundColor: dark ? const Color(0xFF1A1A2E) : const Color(0xFFF5F0EB),
+        backgroundColor: Theme.of(context).colorScheme.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         title: Row(children: [
           Container(
@@ -2966,9 +2934,7 @@ class _DaYunTrendChart extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: Theme.of(context).brightness == Brightness.dark
-            ? const Color(0xFF1A1A2E)
-            : const Color(0xFFF9F6F2),
+        color: Theme.of(context).colorScheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Column(

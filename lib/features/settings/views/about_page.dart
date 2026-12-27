@@ -43,7 +43,7 @@ class AboutPage extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 24,
                     fontWeight: FontWeight.bold,
-                    color: isDark ? const Color(0xFFE8E0D8) : const Color(0xFF2C2C2C),
+                    color: theme.colorScheme.onSurface,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -51,7 +51,7 @@ class AboutPage extends StatelessWidget {
                   '乾坤易 离线多端版',
                   style: TextStyle(
                     fontSize: 14,
-                    color: isDark ? const Color(0xFF888888) : const Color(0xFF888888),
+                    color: theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -152,10 +152,10 @@ class AboutPage extends StatelessWidget {
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF2C2C2C) : const Color(0xFFF5F0EB),
+        color: theme.colorScheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: isDark ? const Color(0xFF444444) : const Color(0xFFE0D5C8),
+          color: theme.colorScheme.outlineVariant,
         ),
       ),
       padding: const EdgeInsets.all(16),
@@ -163,23 +163,23 @@ class AboutPage extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
-            Icon(icon, size: 20, color: isDark ? const Color(0xFFE0D5C8) : const Color(0xFF4A3728)),
+            Icon(icon, size: 20, color: theme.colorScheme.onSurface),
             const SizedBox(width: 8),
             Text(title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold,
-                color: isDark ? const Color(0xFFE0D5C8) : const Color(0xFF4A3728))),
+                color: theme.colorScheme.onSurface)),
           ]),
           const SizedBox(height: 12),
           ...lines.map((line) => Padding(
             padding: const EdgeInsets.only(bottom: 6),
             child: Text(line, style: TextStyle(fontSize: 14,
-                color: isDark ? const Color(0xFFCCCCCC) : const Color(0xFF666666), height: 1.5)),
+                color: theme.colorScheme.onSurfaceVariant, height: 1.5)),
           )),
           if (links != null) ...[
             const SizedBox(height: 4),
             ...links.map((link) => Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF1A1A2E) : Colors.white,
+                color: theme.colorScheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(link, style: TextStyle(fontSize: 13,

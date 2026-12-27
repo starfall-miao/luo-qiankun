@@ -227,8 +227,8 @@ class _XiaoLiuRenPageState extends State<XiaoLiuRenPage> {
     final p = Theme.of(context).colorScheme.primary;
     final t = Theme.of(context).colorScheme.onSurface;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bg = isDark ? const Color(0xFF2C2C2C) : const Color(0xFFF9F6F2);
-    final b = isDark ? const Color(0xFF444444) : const Color(0xFFE0D5C8);
+    final bg = Theme.of(context).colorScheme.surfaceContainerHighest;
+    final b = Theme.of(context).colorScheme.outlineVariant;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(12),
@@ -435,7 +435,7 @@ class _XiaoLiuRenPageState extends State<XiaoLiuRenPage> {
   Widget _resultCard(XiaoLiuRenResult r, Color p, Color t, Color b, bool dark) {
     final palm = r.resultPalm;
     final color = _palmColor(palm.goodBad);
-    final bg = dark ? const Color(0xFF2C2C2C) : const Color(0xFFF9F6F2);
+    final bg = Theme.of(context).colorScheme.surfaceContainerHighest;
     return Card(
       child: InkWell(
         onTap: () => _showPalmDetail(r),
