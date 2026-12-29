@@ -648,7 +648,12 @@ class _FadeIndexedStackState extends State<_FadeIndexedStack>
       opacity: CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic),
       child: IndexedStack(
         index: widget.index,
-        children: widget.children,
+        children: [
+          // IndexedStack 只绘制当前页，但非当前页的动画/加载圈仍会驱动帧；
+          // 显式关闭其 Ticker，避免桌面端闲置页面持续重绘。
+          for (var i = 0; i < widget.children.length; i++)
+            TickerMode(enabled: i == widget.index, child: widget.children[i]),
+        ],
       ),
     );
   }
