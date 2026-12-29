@@ -14,8 +14,11 @@ import 'package:qiankunyi_app/features/users/providers/user_provider.dart';
 void main() {
   testWidgets('App launches with main navigation',
       (WidgetTester tester) async {
-    // Mock SharedPreferences for SettingsProvider init
-    SharedPreferences.setMockInitialValues({});
+    // Mock SharedPreferences for SettingsProvider init：已完成引导，避免进入欢迎页
+    SharedPreferences.setMockInitialValues({
+      'onboarding_done': true,
+      'spotlight_done': true,
+    });
 
     await tester.pumpWidget(
       MultiProvider(
@@ -30,6 +33,9 @@ void main() {
         child: const QianKunYiApp(),
       ),
     );
+
+    // 等设置加载完成（先显示启动占位，再进入主界面）
+    await tester.pumpAndSettle();
 
     // NavigationBar destinations should be visible
     // 注意：'排盘' 可能出现2处（底部导航 + 排盘页按钮），用 findsWidgets 断言至少存在

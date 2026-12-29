@@ -120,6 +120,8 @@ class SettingsProvider extends ChangeNotifier {
   bool _onboardingDone = false;
   /// 是否请求重新显示聚光灯实操引导（设置页触发）
   bool _showSpotlightGuide = false;
+  /// 聚光灯实操引导是否已完成（持久化，避免桌面端每次启动重复弹出）
+  bool _spotlightDone = false;
   SharedPreferences? _prefs;
 
   // ===== AI 解卦配置 =====
@@ -175,6 +177,7 @@ class SettingsProvider extends ChangeNotifier {
   bool get loaded => _loaded;
   bool get onboardingDone => _onboardingDone;
   bool get showSpotlightGuide => _showSpotlightGuide;
+  bool get spotlightDone => _spotlightDone;
   // AI Getters
   String get aiEndpoint => _aiEndpoint;
   String get aiApiKey => _aiApiKey;
@@ -312,6 +315,10 @@ class SettingsProvider extends ChangeNotifier {
           })));
     }
     _onboardingDone = _prefs!.getBool('onboarding_done') ?? false;
+    // 兼容旧版本：旧数据没有 spotlight_done 时，已完成首次引导的用户
+    // 视为已看过实操引导，避免升级后桌面端再次弹出。
+    _spotlightDone =
+        _prefs!.getBool('spotlight_done') ?? _onboardingDone;
     _loaded = true;
     notifyListeners();
   }
@@ -485,12 +492,47 @@ class SettingsProvider extends ChangeNotifier {
     _prefs?.setBool('onboarding_done', v);
     notifyListeners();
   }
+
+  /// 完成首次引导并等待落盘，避免桌面端关闭太快导致下次启动又显示引导页。
+  Future<void> completeOnboarding() async {
+    if (_onboardingDone) return;
+    _onboardingDone = true;
+    try {
+      _prefs ??= await SharedPreferences.getInstance();
+      await _prefs!.setBool('onboarding_done', true);
+      // 新用户显式写入 false：实操引导完成前若重启系统仍会补上引导；
+      // 老用户没有此 key，在 init 中会按 onboardingDone 推断为已看过。
+      if (!_spotlightDone) {
+        await _prefs!.setBool('spotlight_done', false);
+      }
+    } finally {
+      notifyListeners();
+    }
+  }
+
+  /// 完成（或跳过）聚光灯引导：清除手动请求并持久化“已看过”。
+  Future<void> completeSpotlight() async {
+    _showSpotlightGuide = false;
+    final wasDone = _spotlightDone;
+    _spotlightDone = true;
+    notifyListeners();
+    if (wasDone) return;
+    try {
+      _prefs ??= await SharedPreferences.getInstance();
+      await _prefs!.setBool('spotlight_done', true);
+    } catch (_) {
+      // 持久化失败不影响本次使用；下次启动最多再提示一次
+    }
+  }
+
   /// 请求显示聚光灯引导（一次性，MainShell 消费后重置）
   void requestSpotlightGuide() {
     _showSpotlightGuide = true;
     notifyListeners();
   }
+
   void consumeSpotlightGuide() {
+    if (!_showSpotlightGuide) return;
     _showSpotlightGuide = false;
     notifyListeners();
   }

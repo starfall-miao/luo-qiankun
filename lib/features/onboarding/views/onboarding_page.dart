@@ -80,9 +80,16 @@ class _OnboardItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 32),
-      child: Column(
+    // 桌面端窗口可能被拉得很矮：内容可滚动，避免 Column 溢出。
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final minHeight =
+            constraints.maxHeight > 48 ? constraints.maxHeight - 48 : 0.0;
+        return SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: minHeight),
+            child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -122,7 +129,10 @@ class _OnboardItem extends StatelessWidget {
             ),
           ),
         ],
-      ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

@@ -42,9 +42,17 @@ class QianKunYiApp extends StatelessWidget {
               pureBlack: tp.pureBlack),
           themeMode: tp.themeMode,
           builder: (ctx, child) => _FontScaled(child: child!),
-          home: sp.loaded && !sp.onboardingDone
-              ? OnboardingPage(onDone: () => sp.onboardingDone = true)
-              : const MainShell(),
+          home: !sp.loaded
+              ? const _AppBootSplash()
+              : !sp.onboardingDone
+                  ? OnboardingPage(
+                      onDone: () {
+                        // 等待 onboarding_done 落盘后再切主界面，避免桌面端
+                        // 刚点完就关闭导致下次启动重复出现引导页
+                        sp.completeOnboarding();
+                      },
+                    )
+                  : const MainShell(),
         );
       },
     );
@@ -69,6 +77,50 @@ class _FontScaled extends StatelessWidget {
   }
 }
 
+/// 设置加载中的启动占位（避免设置未读完时先闪现主界面或引导页）
+class _AppBootSplash extends StatelessWidget {
+  const _AppBootSplash();
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Scaffold(
+      backgroundColor: scheme.surface,
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(20),
+              child: Image.asset(
+                'assets/images/app_icon.png',
+                width: 72,
+                height: 72,
+                fit: BoxFit.cover,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              '落·乾坤',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// 主框架（响应式布局）
 ///   · 移动端：悬浮胶囊底部导航（可切换为停靠底栏）
 ///   · 桌面端：左侧分组侧栏
@@ -85,7 +137,8 @@ class _MainShellState extends State<MainShell> {
   // 聚光灯引导：5 个导航项的目标 key + 步骤文案
   final _navKeys = List.generate(5, (_) => GlobalKey());
   bool _spotlightVisible = false;
-  bool _spotlightInitialized = false;
+  // 计划在本帧结束后检查是否要显示引导
+  bool _guideCheckScheduled = false;
 
   List<SpotlightStep> get _spotlightSteps => [
         // 引导设计原则：每步只讲一件事、可直接照做；共 10 步一屏一步
@@ -169,35 +222,47 @@ class _MainShellState extends State<MainShell> {
   static const _labels = ['排盘', '卦例', '日历', '参考', '百宝箱'];
 
   @override
-  void initState() {
-    super.initState();
-    // 首次进入主界面后触发聚光灯实操引导（一次性）
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _scheduleGuideCheck(context.watch<SettingsProvider>());
+  }
+
+  /// 自动聚光灯引导只在“首次引导完成 && 尚未看过实操引导”时展示一次；
+  /// 设置页手动请求则每次都响应。统一放到帧后执行，避免在 build /
+  /// didChangeDependencies 阶段 notifyListeners（桌面端曾因此重复弹出/报错）。
+  void _scheduleGuideCheck(SettingsProvider sp) {
+    if (!mounted || _spotlightVisible || _guideCheckScheduled) return;
+    final wantsGuide = sp.showSpotlightGuide ||
+        (sp.loaded && sp.onboardingDone && !sp.spotlightDone);
+    if (!wantsGuide) return;
+    _guideCheckScheduled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      _guideCheckScheduled = false;
       if (!mounted) return;
-      final sp = context.read<SettingsProvider>();
-      if ((sp.onboardingDone && !_spotlightInitialized) ||
-          sp.showSpotlightGuide) {
-        _spotlightInitialized = true;
-        if (sp.showSpotlightGuide) sp.consumeSpotlightGuide();
+      final current = context.read<SettingsProvider>();
+      if (_spotlightVisible) {
+        // 引导展示期间收到的手动请求直接消费，避免结束后又弹一次
+        if (current.showSpotlightGuide) current.consumeSpotlightGuide();
+        return;
+      }
+      if (current.showSpotlightGuide) {
+        // 先置为可见再消费请求，防止 consume 的 notify 再次排队显示
+        setState(() => _spotlightVisible = true);
+        current.consumeSpotlightGuide();
+      } else if (current.loaded &&
+          current.onboardingDone &&
+          !current.spotlightDone) {
         setState(() => _spotlightVisible = true);
       }
     });
   }
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    // 响应设置页"实操引导"请求
-    final sp = context.watch<SettingsProvider>();
-    if (sp.showSpotlightGuide && mounted) {
-      _spotlightInitialized = true;
-      sp.consumeSpotlightGuide();
-      setState(() => _spotlightVisible = true);
-    }
-  }
-
   void _finishSpotlight() {
-    setState(() => _spotlightVisible = false);
+    if (_spotlightVisible) {
+      setState(() => _spotlightVisible = false);
+    }
+    // 完成/跳过都持久化，桌面端下次启动不再重复出现
+    context.read<SettingsProvider>().completeSpotlight();
   }
 
   void _onTabSelected(int index) {
@@ -218,6 +283,14 @@ class _MainShellState extends State<MainShell> {
       autofocus: true,
       onKeyEvent: (node, event) {
         if (event is KeyDownEvent) {
+          // 正在输入文本（如数字起卦、日期/数字输入框）时，数字键必须交给
+          // 输入框，不能在桌面端误触切换主 Tab。
+          final focusContext = FocusManager.instance.primaryFocus?.context;
+          final editingText = focusContext != null &&
+              (focusContext.widget is EditableText ||
+                  focusContext.findAncestorStateOfType<EditableTextState>() !=
+                      null);
+          if (editingText) return KeyEventResult.ignored;
           final key = event.logicalKey;
           if (key == LogicalKeyboardKey.digit1) { _onTabSelected(0); return KeyEventResult.handled; }
           if (key == LogicalKeyboardKey.digit2) { _onTabSelected(1); return KeyEventResult.handled; }
