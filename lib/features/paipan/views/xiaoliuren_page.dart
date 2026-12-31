@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import '../../../core/ui/app_ui.dart';
 import '../../../shared/widgets/gua_screenshot_template.dart' show ScreenshotSource;
 import '../../../shared/widgets/liuren_screenshot_templates.dart';
 import '../../../shared/widgets/save_image_dialog.dart';
@@ -172,6 +173,7 @@ class _XiaoLiuRenPageState extends State<XiaoLiuRenPage> {
     final t = Theme.of(context).colorScheme.onSurface;
     final bg = Theme.of(context).colorScheme.surfaceContainerHighest;
     final b = Theme.of(context).colorScheme.outlineVariant;
+    final onPrimary = Theme.of(context).colorScheme.onPrimary;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(12),
@@ -185,20 +187,18 @@ class _XiaoLiuRenPageState extends State<XiaoLiuRenPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-          // 起课方式
-          Wrap(
-            spacing: 8,
-            children: List.generate(3, (i) {
-              final labels = ['月日时起课', '随机起课', '数字起课'];
-              return ChoiceChip(
-                label: Text(labels[i], style: TextStyle(fontSize: 12, color: _method == i ? p : t)),
-                selected: _method == i,
-                onSelected: (_) => setState(() => _method = i),
-                selectedColor: p.withAlpha(40),
-                backgroundColor: bg,
-                side: BorderSide(color: _method == i ? p : b, width: 1),
-              );
-            }),
+          // 起课方式（FlClash 分段控件）
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: SegmentedPill<int>(
+              value: _method,
+              onChanged: (i) => setState(() => _method = i),
+              segments: const [
+                AppSegment(value: 0, label: '月日时起课'),
+                AppSegment(value: 1, label: '随机起课'),
+                AppSegment(value: 2, label: '数字起课'),
+              ],
+            ),
           ),
           const SizedBox(height: 12),
 
@@ -270,13 +270,13 @@ class _XiaoLiuRenPageState extends State<XiaoLiuRenPage> {
                                 '11-13', '13-15', '15-17', '17-19', '19-21', '21-23'];
                 return ChoiceChip(
                   label: Text('${_hours[i].replaceAll('时', '')} ${ranges[i]}',
-                      style: TextStyle(fontSize: 10.5, color: sel ? p : t)),
+                      style: TextStyle(fontSize: 12, color: sel ? onPrimary : t)),
                   selected: sel,
                   onSelected: (_) => setState(() => _hour = i),
-                  selectedColor: p.withAlpha(40),
+                  selectedColor: p,
                   backgroundColor: bg,
-                  side: BorderSide(color: sel ? p : b, width: 1),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  side: BorderSide.none,
+                  shape: const StadiumBorder(),
                   visualDensity: VisualDensity.compact,
                 );
               }),
@@ -296,7 +296,7 @@ class _XiaoLiuRenPageState extends State<XiaoLiuRenPage> {
             onPressed: _calc,
             icon: const Icon(Icons.auto_awesome),
             label: const Text('排盘'),
-            style: ElevatedButton.styleFrom(backgroundColor: p, foregroundColor: Colors.white),
+            style: ElevatedButton.styleFrom(),
           ),
               ],  // Card 内 Column children
             ),  // Column
@@ -325,7 +325,7 @@ class _XiaoLiuRenPageState extends State<XiaoLiuRenPage> {
                                 trailing: Text(
                                   '$_year年$_month月$_day日',
                                   style: TextStyle(
-                                      fontSize: 11, color: t.withAlpha(140)),
+                                      fontSize: 13, color: t.withAlpha(150)),
                                 ),
                               ),
                               ResultInfoWrap(

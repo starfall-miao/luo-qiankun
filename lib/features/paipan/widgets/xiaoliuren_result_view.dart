@@ -58,7 +58,7 @@ class XiaoLiuRenResultView extends StatelessWidget {
                         child: Text(
                           palm.name,
                           style: theme.textTheme.headlineMedium?.copyWith(
-                            fontSize: 26,
+                            fontSize: 32,
                             fontWeight: FontWeight.w700,
                             height: 1.05,
                             color: color,
@@ -79,7 +79,7 @@ class XiaoLiuRenResultView extends StatelessWidget {
                           child: Text(
                             palm.goodBad,
                             style: TextStyle(
-                              fontSize: 11,
+                              fontSize: 13,
                               fontWeight: FontWeight.w700,
                               color: color,
                             ),
@@ -103,7 +103,7 @@ class XiaoLiuRenResultView extends StatelessWidget {
                   Text(
                     '掌诀详解',
                     style: TextStyle(
-                      fontSize: 10.5,
+                      fontSize: 12,
                       color: scheme.onSurfaceVariant.withAlpha(150),
                     ),
                   ),
@@ -183,7 +183,7 @@ class XiaoLiuRenResultView extends StatelessWidget {
           Text(
             title,
             style: TextStyle(
-              fontSize: 11,
+              fontSize: 13,
               fontWeight: FontWeight.w600,
               color: scheme.onSurfaceVariant,
             ),
@@ -192,7 +192,7 @@ class XiaoLiuRenResultView extends StatelessWidget {
           Text(
             text,
             style: TextStyle(
-              fontSize: 13,
+              fontSize: 15,
               height: 1.65,
               color: scheme.onSurface,
             ),
@@ -221,7 +221,7 @@ class XiaoLiuRenResultView extends StatelessWidget {
               Text(
                 label,
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: 13,
                   color: scheme.onSurfaceVariant.withAlpha(160),
                 ),
               ),
@@ -233,7 +233,7 @@ class XiaoLiuRenResultView extends StatelessWidget {
                     child: Text(
                       n.name,
                       style: TextStyle(
-                        fontSize: 15,
+                        fontSize: 17,
                         fontWeight: FontWeight.w700,
                         color: color,
                       ),
@@ -243,7 +243,7 @@ class XiaoLiuRenResultView extends StatelessWidget {
                   Text(
                     n.goodBad,
                     style: TextStyle(
-                      fontSize: 9.5,
+                      fontSize: 11.5,
                       fontWeight: FontWeight.w600,
                       color: color.withAlpha(190),
                     ),
@@ -272,7 +272,7 @@ class XiaoLiuRenResultView extends StatelessWidget {
         Text(
           '六掌诀位置',
           style: TextStyle(
-            fontSize: 11,
+            fontSize: 13,
             fontWeight: FontWeight.w600,
             color: scheme.onSurfaceVariant,
           ),
@@ -308,7 +308,7 @@ class XiaoLiuRenResultView extends StatelessWidget {
                         palm.name,
                         maxLines: 1,
                         style: TextStyle(
-                          fontSize: 10.5,
+                          fontSize: 12,
                           fontWeight:
                               isResult ? FontWeight.w700 : FontWeight.w500,
                           color: isResult
@@ -320,7 +320,7 @@ class XiaoLiuRenResultView extends StatelessWidget {
                         Text(
                           marks[i]!.join('/'),
                           style: TextStyle(
-                            fontSize: 9,
+                            fontSize: 11,
                             fontWeight: FontWeight.w700,
                             color: isResult ? color : scheme.primary,
                           ),
@@ -336,7 +336,7 @@ class XiaoLiuRenResultView extends StatelessWidget {
         Text(
           '自大安顺时针起课：月 → 日 → 时，最终落"终"',
           style: TextStyle(
-            fontSize: 10,
+            fontSize: 11.5,
             color: scheme.onSurfaceVariant.withAlpha(140),
           ),
         ),
@@ -374,7 +374,7 @@ class XiaoLiuRenResultView extends StatelessWidget {
                   child: Text(
                     '本次落位',
                     style: TextStyle(
-                      fontSize: 11,
+                      fontSize: 13,
                       fontWeight: FontWeight.w600,
                       color: color,
                     ),
@@ -391,7 +391,7 @@ class XiaoLiuRenResultView extends StatelessWidget {
                   '五行：${palm.element}'
                   '${palm.direction.isNotEmpty ? ' · 方位：${palm.direction}' : ''}',
                   style: TextStyle(
-                    fontSize: 13,
+                    fontSize: 15,
                     color: scheme.onSurfaceVariant,
                   ),
                 ),
@@ -399,7 +399,7 @@ class XiaoLiuRenResultView extends StatelessWidget {
                 Text(
                   '象义',
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: 14,
                     fontWeight: FontWeight.w700,
                     color: scheme.onSurfaceVariant,
                   ),
@@ -408,7 +408,7 @@ class XiaoLiuRenResultView extends StatelessWidget {
                 Text(
                   palm.meaning,
                   style: TextStyle(
-                    fontSize: 13,
+                    fontSize: 15,
                     height: 1.65,
                     color: scheme.onSurface,
                   ),
@@ -417,7 +417,7 @@ class XiaoLiuRenResultView extends StatelessWidget {
                 Text(
                   '断语',
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: 14,
                     fontWeight: FontWeight.w700,
                     color: scheme.onSurfaceVariant,
                   ),
@@ -426,7 +426,7 @@ class XiaoLiuRenResultView extends StatelessWidget {
                 Text(
                   palm.advice,
                   style: TextStyle(
-                    fontSize: 13,
+                    fontSize: 15,
                     height: 1.65,
                     color: scheme.onSurface,
                   ),
@@ -435,7 +435,7 @@ class XiaoLiuRenResultView extends StatelessWidget {
                 Text(
                   '起课：农历${result.month}月${result.day}日 $hourName时 · ${result.method}',
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: 13,
                     color: scheme.onSurfaceVariant.withAlpha(160),
                   ),
                 ),

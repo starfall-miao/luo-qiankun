@@ -70,7 +70,6 @@ class ReferencePage extends StatelessWidget {
       length: 9,
       child: AppPage(
         title: '参考',
-        subtitle: '易学资料库',
         actions: [
           // 入门手册入口（与教程页关联）
           AppActionButton(

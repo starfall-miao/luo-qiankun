@@ -11,6 +11,8 @@
 
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_theme.dart';
+
 /// 结果标题行：左侧圆角图标底座 + 标题，右侧可放时间/状态。
 class ResultHeader extends StatelessWidget {
   const ResultHeader({
@@ -28,32 +30,26 @@ class ResultHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    return Container(
-      padding: const EdgeInsets.only(top: 2, bottom: 8),
-      margin: const EdgeInsets.only(bottom: 10),
-      decoration: BoxDecoration(
-        border: Border(
-          bottom: BorderSide(color: scheme.primary.withAlpha(60)),
-        ),
-      ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(0, 2, 0, 10),
       child: Row(
         children: [
           Container(
-            width: 28,
-            height: 28,
+            width: 30,
+            height: 30,
             decoration: BoxDecoration(
-              color: scheme.primaryContainer,
-              borderRadius: BorderRadius.circular(9),
+              color: scheme.primary,
+              borderRadius: BorderRadius.circular(AppRadii.badge),
             ),
-            child: Icon(icon, size: 16, color: scheme.onPrimaryContainer),
+            child: Icon(icon, size: 18, color: scheme.onPrimary),
           ),
-          const SizedBox(width: 9),
+          const SizedBox(width: 12),
           Expanded(
             child: Text(
               title,
               style: theme.textTheme.titleMedium?.copyWith(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
+                fontSize: 17,
+                fontWeight: FontWeight.w600,
                 color: scheme.onSurface,
               ),
             ),
@@ -73,7 +69,7 @@ class ResultInfoWrap extends StatelessWidget {
   const ResultInfoWrap({
     super.key,
     required this.children,
-    this.margin = const EdgeInsets.only(bottom: 10),
+    this.margin = const EdgeInsets.only(bottom: 12),
   });
 
   final List<Widget> children;
@@ -85,16 +81,15 @@ class ResultInfoWrap extends StatelessWidget {
     if (children.isEmpty) return const SizedBox.shrink();
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
       margin: margin,
       decoration: BoxDecoration(
-        color: scheme.primary.withAlpha(10),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: scheme.primary.withAlpha(28)),
+        color: AppSurfaces.inset(scheme),
+        borderRadius: BorderRadius.circular(AppRadii.md),
       ),
       child: Wrap(
-        spacing: 6,
-        runSpacing: 5,
+        spacing: 8,
+        runSpacing: 6,
         children: children,
       ),
     );
@@ -116,10 +111,10 @@ class ResultTag extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: scheme.primary.withAlpha(16),
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(AppRadii.badge),
         border: Border.all(color: scheme.primary.withAlpha(32)),
       ),
       child: Row(
@@ -129,17 +124,17 @@ class ResultTag extends StatelessWidget {
             Text(
               label,
               style: TextStyle(
-                fontSize: 10.5,
+                fontSize: 12.5,
                 fontWeight: FontWeight.w600,
                 color: scheme.primary,
               ),
             ),
-            const SizedBox(width: 4),
+            const SizedBox(width: 5),
           ],
           Text(
             value,
             style: TextStyle(
-              fontSize: 11,
+              fontSize: 13,
               height: 1.25,
               color: scheme.onSurfaceVariant,
             ),
@@ -199,6 +194,7 @@ class ResultActionGrid extends StatelessWidget {
                 icon: Icons.bookmark_add_outlined,
                 label: '保存卦例',
                 onPressed: onSaveCase,
+                filled: true,
               ),
             ),
             const SizedBox(width: 8),
@@ -221,30 +217,50 @@ class _ResultActionButton extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.onPressed,
+    this.filled = false,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback? onPressed;
+  final bool filled;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final fg = filled ? scheme.onPrimary : scheme.onSurface;
     return SizedBox(
-      height: 40,
-      child: TextButton.icon(
-        onPressed: onPressed,
-        icon: Icon(icon, size: 16),
-        label: Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-        style: TextButton.styleFrom(
-          foregroundColor: scheme.onSurfaceVariant,
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+      height: 44,
+      child: Material(
+        color: filled ? scheme.primary : AppSurfaces.card(scheme),
+        shape: const StadiumBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onPressed,
+          child: Opacity(
+            opacity: onPressed == null ? 0.45 : 1,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(icon, size: 18, color: fg),
+                  const SizedBox(width: 7),
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: fg,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       ),
@@ -262,14 +278,14 @@ class ResultHint extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.only(top: 10),
+        padding: const EdgeInsets.only(top: 12),
         child: Text(
           '💡 $text',
           textAlign: TextAlign.center,
           style: TextStyle(
-            fontSize: 12,
+            fontSize: 13,
             height: 1.4,
-            color: Theme.of(context).colorScheme.onSurfaceVariant.withAlpha(170),
+            color: Theme.of(context).colorScheme.onSurfaceVariant.withAlpha(180),
           ),
         ),
       ),
@@ -288,19 +304,19 @@ class ResultSectionTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.only(top: 2, bottom: 6),
+      padding: const EdgeInsets.only(top: 6, bottom: 8),
       child: Row(
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 14, color: scheme.primary),
-            const SizedBox(width: 5),
+            Icon(icon, size: 18, color: scheme.primary),
+            const SizedBox(width: 6),
           ],
           Text(
             title,
             style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              color: scheme.primary,
+              fontSize: 17,
+              fontWeight: FontWeight.w600,
+              color: scheme.onSurface,
             ),
           ),
         ],

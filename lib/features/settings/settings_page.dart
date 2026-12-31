@@ -53,7 +53,6 @@ class _SettingsPageState extends State<SettingsPage> {
 
     return AppPage(
       title: '百宝箱',
-      subtitle: '画像 · 教程 · 主题 · AI 配置',
       child: LayoutBuilder(
           builder: (ctx, constraints) {
             final width = constraints.maxWidth;
@@ -237,13 +236,13 @@ class _SettingsPageState extends State<SettingsPage> {
     return Row(
       children: [
         Container(
-          width: 34,
-          height: 34,
+          width: 30,
+          height: 30,
           decoration: BoxDecoration(
-            color: scheme.primaryContainer,
-            borderRadius: BorderRadius.circular(11),
+            color: scheme.primary,
+            borderRadius: BorderRadius.circular(AppRadii.badge),
           ),
-          child: Icon(icon, size: 19, color: scheme.onPrimaryContainer),
+          child: Icon(icon, size: 18, color: scheme.onPrimary),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -253,18 +252,18 @@ class _SettingsPageState extends State<SettingsPage> {
               Text(
                 title,
                 style: theme.textTheme.bodyLarge?.copyWith(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w500,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w400,
                   color: scheme.onSurface,
-                  height: 1.25,
                 ),
               ),
               if (subtitle.isNotEmpty)
                 Padding(
-                  padding: const EdgeInsets.only(top: 2),
+                  padding: const EdgeInsets.only(top: 1),
                   child: Text(
                     subtitle,
-                    style: theme.textTheme.bodySmall?.copyWith(
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontSize: 15,
                       color: scheme.onSurfaceVariant,
                     ),
                   ),
@@ -292,17 +291,18 @@ class _SettingsPageState extends State<SettingsPage> {
               Text(
                 title,
                 style: theme.textTheme.bodyLarge?.copyWith(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w500,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w400,
                   color: scheme.onSurface,
                 ),
               ),
               if (subtitle.isNotEmpty)
                 Padding(
-                  padding: const EdgeInsets.only(top: 2),
+                  padding: const EdgeInsets.only(top: 1),
                   child: Text(
                     subtitle,
-                    style: theme.textTheme.bodySmall?.copyWith(
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontSize: 15,
                       color: scheme.onSurfaceVariant,
                     ),
                   ),
@@ -1322,17 +1322,17 @@ class _SettingsPageState extends State<SettingsPage> {
       child: Opacity(
         opacity: enabled ? 1.0 : 0.55,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 10),
           child: Row(
             children: [
               Container(
-                width: 34,
-                height: 34,
+                width: 30,
+                height: 30,
                 decoration: BoxDecoration(
-                  color: scheme.primaryContainer,
-                  borderRadius: BorderRadius.circular(11),
+                  color: scheme.primary,
+                  borderRadius: BorderRadius.circular(AppRadii.badge),
                 ),
-                child: Icon(icon, size: 19, color: scheme.onPrimaryContainer),
+                child: Icon(icon, size: 18, color: scheme.onPrimary),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -1342,18 +1342,18 @@ class _SettingsPageState extends State<SettingsPage> {
                     Text(
                       title,
                       style: theme.textTheme.bodyLarge?.copyWith(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w500,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w400,
                         color: scheme.onSurface,
-                        height: 1.25,
                       ),
                     ),
                     if (subtitle.isNotEmpty)
                       Padding(
-                        padding: const EdgeInsets.only(top: 2),
+                        padding: const EdgeInsets.only(top: 1),
                         child: Text(
                           subtitle,
-                          style: theme.textTheme.bodySmall?.copyWith(
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            fontSize: 15,
                             color: scheme.onSurfaceVariant,
                           ),
                         ),

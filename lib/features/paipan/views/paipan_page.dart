@@ -91,11 +91,10 @@ class _PaipanPageState extends State<PaipanPage> with SingleTickerProviderStateM
     final p = scheme.primary;
     final t = scheme.onSurface;
     final b = scheme.outlineVariant;
-    final c = scheme.surfaceContainerLow;
+    final c = AppSurfaces.card(scheme);
 
     return AppPage(
       title: '排盘',
-      subtitle: '六爻 · 梅花 · 八字 · 小六壬 · 大六壬',
       showHeader: !tp.immersiveMode,
       actions: [
         AppActionButton(
@@ -223,23 +222,19 @@ class _PaipanPageState extends State<PaipanPage> with SingleTickerProviderStateM
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-        // 方法选择
-        Wrap(
-          spacing: 8,
-          children: List.generate(4, (i) {
-            final cLabels = ['手工摇卦', '机器摇卦', '时间起卦', '数字起卦'];
-            final sel = _liuyaoMethod == i;
-            return ChoiceChip(
-              label: Text(cLabels[i], style: TextStyle(fontSize: 12, color: sel ? p : t)),
-              selected: sel,
-              onSelected: (v) => setState(() => _liuyaoMethod = i),
-              selectedColor: p.withAlpha(40),
-              backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-              side: BorderSide(color: sel ? p : b.withAlpha(80), width: sel ? 1.5 : 1),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-              visualDensity: VisualDensity.compact,
-            );
-          }),
+        // 方法选择（FlClash 风格分段控件）
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: SegmentedPill<int>(
+            value: _liuyaoMethod,
+            onChanged: (i) => setState(() => _liuyaoMethod = i),
+            segments: const [
+              AppSegment(value: 0, label: '手工摇卦'),
+              AppSegment(value: 1, label: '机器摇卦'),
+              AppSegment(value: 2, label: '时间起卦'),
+              AppSegment(value: 3, label: '数字起卦'),
+            ],
+          ),
         ),
         // 时间起卦选择器（六爻）
         if (_liuyaoMethod == 2) ...[
@@ -285,10 +280,7 @@ class _PaipanPageState extends State<PaipanPage> with SingleTickerProviderStateM
                 ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                 : const Icon(Icons.auto_awesome, size: 18),
             label: Text(_isLoading ? '排盘中…' : '排盘', style: const TextStyle(fontSize: 16)),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: p, foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-            ),
+            style: ElevatedButton.styleFrom(),
           ),
         ),
               ],  // Card 内 Column children
@@ -619,25 +611,20 @@ class _PaipanPageState extends State<PaipanPage> with SingleTickerProviderStateM
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-        Wrap(
-          spacing: 8,
-          children: List.generate(3, (i) {
-            final labels = ['三数起卦', '日期起卦', '物象起卦'];
-            final sel = _meihuaMethod == i;
-            return ChoiceChip(
-              label: Text(labels[i], style: TextStyle(fontSize: 12, color: sel ? p : t)),
-              selected: sel,
-              onSelected: (v) => setState(() {
-                _meihuaMethod = i;
-                _emptyInputWarn = false;
-              }),
-              selectedColor: p.withAlpha(40),
-              backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-              side: BorderSide(color: sel ? p : b.withAlpha(80), width: sel ? 1.5 : 1),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-              visualDensity: VisualDensity.compact,
-            );
-          }),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: SegmentedPill<int>(
+            value: _meihuaMethod,
+            onChanged: (i) => setState(() {
+              _meihuaMethod = i;
+              _emptyInputWarn = false;
+            }),
+            segments: const [
+              AppSegment(value: 0, label: '三数起卦'),
+              AppSegment(value: 1, label: '日期起卦'),
+              AppSegment(value: 2, label: '物象起卦'),
+            ],
+          ),
         ),
         const SizedBox(height: 8),
 
@@ -687,10 +674,7 @@ class _PaipanPageState extends State<PaipanPage> with SingleTickerProviderStateM
                 ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                 : const Icon(Icons.auto_awesome, size: 18),
             label: Text(_isLoading ? '排盘中…' : '排盘', style: const TextStyle(fontSize: 16)),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: p, foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-            ),
+            style: ElevatedButton.styleFrom(),
           ),
         ),
               ],  // Card 内 Column children
@@ -864,6 +848,7 @@ class _PaipanPageState extends State<PaipanPage> with SingleTickerProviderStateM
 
   /// 构建时间选择器 — 与八字 _buildInputCard 样式统一
   Widget _buildTimePicker(Color p, Color t, Color b, bool dark) {
+    final onPrimary = Theme.of(context).colorScheme.onPrimary;
     const hours = ['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
     const timeRange = [
       '23-01', '01-03', '03-05', '05-07', '07-09', '09-11',
@@ -945,7 +930,7 @@ class _PaipanPageState extends State<PaipanPage> with SingleTickerProviderStateM
                 return ChoiceChip(
                   label: Text(
                     '${hours[i]} ${timeRange[i]}',
-                    style: TextStyle(fontSize: 11, color: sel ? p : t),
+                    style: TextStyle(fontSize: 12, color: sel ? onPrimary : t),
                   ),
                   selected: sel,
                   onSelected: (_) => setState(() {
@@ -954,7 +939,7 @@ class _PaipanPageState extends State<PaipanPage> with SingleTickerProviderStateM
                       i == 0 ? 23 : (i - 1) * 2 + 1, 0,
                     );
                   }),
-                  selectedColor: p.withAlpha(40),
+                  selectedColor: p,
                   backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
                   side: BorderSide(color: sel ? p : b.withAlpha(80), width: sel ? 1.5 : 1),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -1149,26 +1134,26 @@ class _PaipanPageState extends State<PaipanPage> with SingleTickerProviderStateM
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(label,
-          style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: p)),
-        const SizedBox(height: 4),
+          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: p)),
+        const SizedBox(height: 6),
         Container(
           decoration: BoxDecoration(
             color: c,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: p.withAlpha(60)),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: p.withAlpha(50)),
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
           child: GuaWidget(gua: gua, showFooter: false),
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: 6),
         Text(guaNameCN[gua.name] ?? gua.name.name,
-          style: TextStyle(fontSize: 11, color: t.withAlpha(200)),
+          style: TextStyle(fontSize: 13, color: t.withAlpha(220)),
           textAlign: TextAlign.center,
         ),
         if (subtitle != null) ...[
-          const SizedBox(height: 1),
+          const SizedBox(height: 2),
           Text(subtitle,
-              style: TextStyle(fontSize: 9, color: t.withAlpha(130)),
+              style: TextStyle(fontSize: 12, color: t.withAlpha(150)),
               textAlign: TextAlign.center),
         ],
       ],
@@ -1315,6 +1300,7 @@ class _BaziPageState extends State<BaziPage> {
   }
 
   Widget _buildInputCard(Color p, Color t, Color b, bool isDark, BaziProvider bp) {
+    final onPrimary = Theme.of(context).colorScheme.onPrimary;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(14),
@@ -1397,11 +1383,11 @@ class _BaziPageState extends State<BaziPage> {
                       return ChoiceChip(
                         label: Text(
                           _hourOptions[i].replaceAll('\n', ' '),
-                          style: TextStyle(fontSize: 11, color: sel ? p : t),
+                          style: TextStyle(fontSize: 12, color: sel ? onPrimary : t),
                         ),
                         selected: sel,
                         onSelected: (_) => setState(() => _hourIndex = i),
-                        selectedColor: p.withAlpha(40),
+                        selectedColor: p,
                         backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
                         side: BorderSide(
                           color: sel ? p : b.withAlpha(80),
@@ -1468,10 +1454,10 @@ class _BaziPageState extends State<BaziPage> {
                       const SizedBox(width: 8),
                       ChoiceChip(
                         label: Text('晚子 23-24（算次日）',
-                            style: TextStyle(fontSize: 11, color: _lateZi ? p : t)),
+                            style: TextStyle(fontSize: 12, color: _lateZi ? onPrimary : t)),
                         selected: _lateZi,
                         onSelected: (_) => setState(() => _lateZi = true),
-                        selectedColor: p.withAlpha(40),
+                        selectedColor: p,
                         backgroundColor:
                             Theme.of(context).colorScheme.surfaceContainerHighest,
                         side: BorderSide(
@@ -1484,10 +1470,10 @@ class _BaziPageState extends State<BaziPage> {
                       const SizedBox(width: 6),
                       ChoiceChip(
                         label: Text('早子 0-1（算当日）',
-                            style: TextStyle(fontSize: 11, color: !_lateZi ? p : t)),
+                            style: TextStyle(fontSize: 12, color: !_lateZi ? onPrimary : t)),
                         selected: !_lateZi,
                         onSelected: (_) => setState(() => _lateZi = false),
-                        selectedColor: p.withAlpha(40),
+                        selectedColor: p,
                         backgroundColor:
                             Theme.of(context).colorScheme.surfaceContainerHighest,
                         side: BorderSide(
@@ -1507,10 +1493,10 @@ class _BaziPageState extends State<BaziPage> {
                     const SizedBox(width: 8),
                     ChoiceChip(
                       label: Text('男',
-                          style: TextStyle(fontSize: 12, color: _isMale ? p : t)),
+                          style: TextStyle(fontSize: 13, color: _isMale ? onPrimary : t)),
                       selected: _isMale,
                       onSelected: (_) => setState(() => _isMale = true),
-                      selectedColor: p.withAlpha(40),
+                      selectedColor: p,
                       backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
                       side: BorderSide(
                         color: _isMale ? p : b.withAlpha(80),
@@ -1524,10 +1510,10 @@ class _BaziPageState extends State<BaziPage> {
                     const SizedBox(width: 8),
                     ChoiceChip(
                       label: Text('女',
-                          style: TextStyle(fontSize: 12, color: !_isMale ? p : t)),
+                          style: TextStyle(fontSize: 13, color: !_isMale ? onPrimary : t)),
                       selected: !_isMale,
                       onSelected: (_) => setState(() => _isMale = false),
-                      selectedColor: p.withAlpha(40),
+                      selectedColor: p,
                       backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
                       side: BorderSide(
                         color: !_isMale ? p : b.withAlpha(80),
@@ -2000,18 +1986,18 @@ class _BaziPageState extends State<BaziPage> {
         decoration: BoxDecoration(
           color: isRiZhu
               ? p.withAlpha(15)
-              : (Theme.of(context).colorScheme.surfaceContainerHighest),
-          borderRadius: BorderRadius.circular(8),
+              : AppSurfaces.card(Theme.of(context).colorScheme),
+          borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: isRiZhu ? p : b.withAlpha(60),
+            color: isRiZhu ? p : b.withAlpha(50),
             width: isRiZhu ? 1.5 : 1,
           ),
         ),
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
         child: Column(
           children: [
             Text(label,
-                style: TextStyle(fontSize: 11, color: t.withAlpha(120))),
+                style: TextStyle(fontSize: 13, color: t.withAlpha(140))),
             const SizedBox(height: 6),
             // 天干 + 地支（可点击查看参考）
             Row(
@@ -2027,8 +2013,8 @@ class _BaziPageState extends State<BaziPage> {
                     ),
                     child: Text(zhu.tianGan,
                         style: TextStyle(
-                            fontSize: 24,
-                            fontWeight: FontWeight.bold,
+                            fontSize: 26,
+                            fontWeight: FontWeight.w700,
                             color: isRiZhu ? p : t)),
                   ),
                 ),
@@ -2038,8 +2024,8 @@ class _BaziPageState extends State<BaziPage> {
                     padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                     child: Text(zhu.diZhi,
                         style: TextStyle(
-                            fontSize: 24,
-                            fontWeight: FontWeight.bold,
+                            fontSize: 26,
+                            fontWeight: FontWeight.w700,
                             color: t)),
                   ),
                 ),
@@ -2047,11 +2033,11 @@ class _BaziPageState extends State<BaziPage> {
             ),
             const SizedBox(height: 4),
             Text('${zhu.tianGan}${zhu.diZhi} · ${zhu.wuXing}',
-                style: TextStyle(fontSize: 11, color: t.withAlpha(150))),
+                style: TextStyle(fontSize: 13, color: t.withAlpha(170))),
             if (zhu.naYin != null) ...[
               const SizedBox(height: 2),
               Text('纳音 ${zhu.naYin}',
-                  style: TextStyle(fontSize: 10, color: t.withAlpha(120))),
+                  style: TextStyle(fontSize: 12, color: t.withAlpha(140))),
             ],
           ],
         ),
@@ -2210,11 +2196,15 @@ class _BaziPageState extends State<BaziPage> {
     return '${gan[(gi + 1) % 10]}${zhi[(zi + 3) % 12]}';
   }
 
-  Widget _sectionHeader(Color p, String title) {    return Padding(
-      padding: const EdgeInsets.only(bottom: 6, top: 2),
-      child: Text(title,
-          style: TextStyle(
-              fontSize: 15, fontWeight: FontWeight.bold, color: p)),
+  Widget _sectionHeader(Color p, String title) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8, top: 6),
+      child: Text(
+        title,
+        style: TextStyle(
+            fontSize: 17, fontWeight: FontWeight.w600, color: scheme.onSurface),
+      ),
     );
   }
 

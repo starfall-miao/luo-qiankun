@@ -140,11 +140,11 @@ class DaLiuRenResultView extends StatelessWidget {
               Expanded(
                 child: Column(children: [
                   Text(e.$1,
-                      style: TextStyle(fontSize: 10, color: t.withAlpha(120))),
+                      style: TextStyle(fontSize: 11.5, color: t.withAlpha(120))),
                   const SizedBox(height: 1),
                   Text(e.$2,
                       style: TextStyle(
-                          fontSize: 17,
+                          fontSize: 18,
                           fontWeight: FontWeight.bold,
                           color: t.withAlpha(230))),
                 ]),
@@ -178,7 +178,7 @@ class DaLiuRenResultView extends StatelessWidget {
           child: Text(r.quChuanNote,
               textAlign: TextAlign.center,
               style: TextStyle(
-                  fontSize: 10.5,
+                  fontSize: 12,
                   fontStyle: FontStyle.italic,
                   height: 1.5,
                   color: t.withAlpha(150))),
@@ -190,7 +190,7 @@ class DaLiuRenResultView extends StatelessWidget {
       Center(
         child: Text('天 地 盘',
             style: TextStyle(
-                fontSize: 11,
+                fontSize: 12.5,
                 letterSpacing: 4,
                 fontWeight: FontWeight.bold,
                 color: t.withAlpha(160))),
@@ -237,11 +237,11 @@ class DaLiuRenResultView extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(bottom: 3),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('· ', style: TextStyle(fontSize: 11.5, color: p)),
+              Text('· ', style: TextStyle(fontSize: 13, color: p)),
               Expanded(
                 child: Text(hint,
                     style: TextStyle(
-                        fontSize: 11, height: 1.6, color: t.withAlpha(190))),
+                        fontSize: 12.5, height: 1.6, color: t.withAlpha(190))),
               ),
             ]),
           ),
@@ -269,7 +269,7 @@ class DaLiuRenResultView extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(color: b.withAlpha(90)),
       ),
       child: Table(
@@ -325,7 +325,7 @@ class DaLiuRenResultView extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(color: b.withAlpha(90)),
       ),
       child: Table(
@@ -404,16 +404,16 @@ class DaLiuRenResultView extends StatelessWidget {
         child: Column(children: [
           Text(jiang,
               style: TextStyle(
-                  fontSize: 9,
+                  fontSize: 10.5,
                   color: p.withAlpha(180),
                   fontWeight: FontWeight.w600)),
           Text(tian,
               style: TextStyle(
-                  fontSize: 18,
+                  fontSize: 20,
                   height: 1.05,
                   fontWeight: FontWeight.bold,
                   color: t.withAlpha(235))),
-          Text(di, style: TextStyle(fontSize: 9, color: t.withAlpha(120))),
+          Text(di, style: TextStyle(fontSize: 10.5, color: t.withAlpha(120))),
         ]),
       );
     }
@@ -427,10 +427,10 @@ class DaLiuRenResultView extends StatelessWidget {
           border: Border.all(color: b.withAlpha(50), width: 0.5),
         ),
         child: Column(children: [
-          Text(label, style: TextStyle(fontSize: 9, color: t.withAlpha(120))),
+          Text(label, style: TextStyle(fontSize: 10.5, color: t.withAlpha(120))),
           Text(value,
               style: TextStyle(
-                  fontSize: 20,
+                  fontSize: 21,
                   height: 1.05,
                   fontWeight: FontWeight.bold,
                   color: highlight ? p : t.withAlpha(235))),
@@ -449,7 +449,7 @@ class DaLiuRenResultView extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(color: b.withAlpha(90)),
       ),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -485,27 +485,27 @@ class DaLiuRenResultView extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
         decoration: BoxDecoration(
           color: bg,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(12),
           border: Border.all(color: b.withAlpha(80)),
         ),
         child: Column(children: [
           Text(label,
               style: TextStyle(
-                  fontSize: 10, fontWeight: FontWeight.bold, color: p)),
-          Text(sub, style: TextStyle(fontSize: 9, color: t.withAlpha(120))),
+                  fontSize: 11.5, fontWeight: FontWeight.bold, color: p)),
+          Text(sub, style: TextStyle(fontSize: 10.5, color: t.withAlpha(120))),
           const SizedBox(height: 3),
           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             Text(zhi,
                 style: TextStyle(
-                    fontSize: 20,
+                    fontSize: 21,
                     fontWeight: FontWeight.bold,
                     color: t.withAlpha(235))),
             const SizedBox(width: 2),
-            Text(wx, style: TextStyle(fontSize: 10, color: t.withAlpha(150))),
+            Text(wx, style: TextStyle(fontSize: 11.5, color: t.withAlpha(150))),
             if (dun.isNotEmpty && dun != '空') ...[
               const SizedBox(width: 2),
               Text('遁$dun',
-                  style: TextStyle(fontSize: 9, color: t.withAlpha(120))),
+                  style: TextStyle(fontSize: 10.5, color: t.withAlpha(120))),
             ],
           ]),
           const SizedBox(height: 3),
@@ -516,7 +516,7 @@ class DaLiuRenResultView extends StatelessWidget {
                 color: p.withAlpha(22),
                 borderRadius: BorderRadius.circular(3),
               ),
-              child: Text(jiang, style: TextStyle(fontSize: 9, color: p)),
+              child: Text(jiang, style: TextStyle(fontSize: 10.5, color: p)),
             ),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0.5),
@@ -525,7 +525,7 @@ class DaLiuRenResultView extends StatelessWidget {
                 borderRadius: BorderRadius.circular(3),
               ),
               child: Text(r.chuanLiuQin[i],
-                  style: TextStyle(fontSize: 9, color: t.withAlpha(180))),
+                  style: TextStyle(fontSize: 10.5, color: t.withAlpha(180))),
             ),
           ]),
           Icon(Icons.touch_app, size: 10, color: p.withAlpha(100)),
@@ -546,14 +546,14 @@ class DaLiuRenResultView extends StatelessWidget {
           Container(width: 3, height: 13, color: p),
           const SizedBox(width: 6),
           Text(title,
-              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: t)),
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: t)),
         ]),
         if (!tight) ...[
           const SizedBox(height: 2),
           Padding(
             padding: const EdgeInsets.only(left: 9),
             child: Text(desc,
-                style: TextStyle(fontSize: 10, height: 1.4, color: t.withAlpha(120))),
+                style: TextStyle(fontSize: 11.5, height: 1.4, color: t.withAlpha(120))),
           ),
         ],
         const SizedBox(height: 6),
@@ -567,7 +567,7 @@ class DaLiuRenResultView extends StatelessWidget {
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: b.withAlpha(80)),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),
@@ -581,11 +581,11 @@ class DaLiuRenResultView extends StatelessWidget {
         SizedBox(
           width: 62,
           child: Text(label,
-              style: TextStyle(fontSize: 11, color: t.withAlpha(130))),
+              style: TextStyle(fontSize: 12.5, color: t.withAlpha(130))),
         ),
         Expanded(
           child: Text(value,
-              style: TextStyle(fontSize: 11.5, height: 1.5, color: t.withAlpha(210))),
+              style: TextStyle(fontSize: 13, height: 1.5, color: t.withAlpha(210))),
         ),
       ]),
     );
@@ -683,7 +683,7 @@ class DaLiuRenResultView extends StatelessWidget {
             if (info != null) ...[
               Text(info,
                   style: const TextStyle(
-                      fontSize: 13, height: 1.5, fontWeight: FontWeight.w600)),
+                      fontSize: 14.5, height: 1.5, fontWeight: FontWeight.w600)),
               const SizedBox(height: 8),
               const Divider(height: 1),
               const SizedBox(height: 8),
@@ -691,7 +691,7 @@ class DaLiuRenResultView extends StatelessWidget {
             // 本次课中的具体信息
             if (ctxRows.isNotEmpty) ...[
               const Text('📌 本次课中',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                  style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold)),
               const SizedBox(height: 4),
               ...ctxRows,
               const SizedBox(height: 8),
@@ -703,22 +703,22 @@ class DaLiuRenResultView extends StatelessWidget {
               const Text('暂无详解')
             else ...[
               Text('五行：${d.$1} · 方位：${d.$2}',
-                  style: const TextStyle(fontSize: 13)),
+                  style: const TextStyle(fontSize: 14.5)),
               const SizedBox(height: 8),
               const Text('🪧 类象',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                  style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold)),
               const SizedBox(height: 3),
-              Text(d.$3, style: const TextStyle(fontSize: 13, height: 1.6)),
+              Text(d.$3, style: const TextStyle(fontSize: 14.5, height: 1.6)),
               const SizedBox(height: 8),
               const Text('👥 人事',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                  style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold)),
               const SizedBox(height: 3),
-              Text(d.$4, style: const TextStyle(fontSize: 13, height: 1.6)),
+              Text(d.$4, style: const TextStyle(fontSize: 14.5, height: 1.6)),
               const SizedBox(height: 8),
               const Text('⚖️ 吉凶',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                  style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold)),
               const SizedBox(height: 3),
-              Text(d.$5, style: const TextStyle(fontSize: 13)),
+              Text(d.$5, style: const TextStyle(fontSize: 14.5)),
             ],
           ]),
         ),
@@ -738,11 +738,11 @@ class DaLiuRenResultView extends StatelessWidget {
         SizedBox(
           width: 62,
           child: Text(label,
-              style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600)),
+              style: TextStyle(fontSize: 13, color: Colors.grey.shade600)),
         ),
         Expanded(
           child: Text(value,
-              style: const TextStyle(fontSize: 12.5, height: 1.5)),
+              style: const TextStyle(fontSize: 14, height: 1.5)),
         ),
       ]),
     );

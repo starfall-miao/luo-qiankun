@@ -142,6 +142,7 @@ class _DaLiuRenPageState extends State<DaLiuRenPage> {
     final t = Theme.of(context).colorScheme.onSurface;
     final bg = Theme.of(context).colorScheme.surfaceContainerHighest;
     final b = Theme.of(context).colorScheme.outlineVariant;
+    final onPrimary = Theme.of(context).colorScheme.onPrimary;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(12),
@@ -207,13 +208,13 @@ class _DaLiuRenPageState extends State<DaLiuRenPage> {
           children: List.generate(10, (i) {
             final sel = _dayGan == i;
             return ChoiceChip(
-              label: Text(_ganCN[i], style: TextStyle(fontSize: 11, color: sel ? p : t)),
+              label: Text(_ganCN[i], style: TextStyle(fontSize: 11, color: sel ? onPrimary : t)),
               selected: sel,
               onSelected: (_) => setState(() => _dayGan = i),
-              selectedColor: p.withAlpha(40),
+              selectedColor: p,
               backgroundColor: bg,
-              side: BorderSide(color: sel ? p : b, width: 1),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              side: BorderSide.none,
+              shape: const StadiumBorder(),
               visualDensity: VisualDensity.compact,
             );
           }),
@@ -225,13 +226,13 @@ class _DaLiuRenPageState extends State<DaLiuRenPage> {
           children: List.generate(12, (i) {
             final sel = _dayZhi == i;
             return ChoiceChip(
-              label: Text(daliurenZhi[i], style: TextStyle(fontSize: 11, color: sel ? p : t)),
+              label: Text(daliurenZhi[i], style: TextStyle(fontSize: 11, color: sel ? onPrimary : t)),
               selected: sel,
               onSelected: (_) => setState(() => _dayZhi = i),
-              selectedColor: p.withAlpha(40),
+              selectedColor: p,
               backgroundColor: bg,
-              side: BorderSide(color: sel ? p : b, width: 1),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              side: BorderSide.none,
+              shape: const StadiumBorder(),
               visualDensity: VisualDensity.compact,
             );
           }),
@@ -246,7 +247,7 @@ class _DaLiuRenPageState extends State<DaLiuRenPage> {
           children: List.generate(12, (i) {
             final sel = _month == i + 1;
             return ChoiceChip(
-              label: Text('${i + 1}月', style: TextStyle(fontSize: 11, color: sel ? p : t)),
+              label: Text('${i + 1}月', style: TextStyle(fontSize: 11, color: sel ? onPrimary : t)),
               selected: sel,
               onSelected: (_) => setState(() {
                 _month = i + 1;
@@ -255,10 +256,10 @@ class _DaLiuRenPageState extends State<DaLiuRenPage> {
                 final lastDay = DateTime(_year, _month + 1, 0).day;
                 if (_day > lastDay) _day = lastDay;
               }),
-              selectedColor: p.withAlpha(40),
+              selectedColor: p,
               backgroundColor: bg,
-              side: BorderSide(color: sel ? p : b, width: 1),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              side: BorderSide.none,
+              shape: const StadiumBorder(),
               visualDensity: VisualDensity.compact,
             );
           }),
@@ -276,13 +277,13 @@ class _DaLiuRenPageState extends State<DaLiuRenPage> {
                             '11-13', '13-15', '15-17', '17-19', '19-21', '21-23'];
             return ChoiceChip(
               label: Text('${_hours[i].replaceAll('时', '')} ${ranges[i]}',
-                  style: TextStyle(fontSize: 10.5, color: sel ? p : t)),
+                  style: TextStyle(fontSize: 10.5, color: sel ? onPrimary : t)),
               selected: sel,
               onSelected: (_) => setState(() => _hour = i),
-              selectedColor: p.withAlpha(40),
+              selectedColor: p,
               backgroundColor: bg,
-              side: BorderSide(color: sel ? p : b, width: 1),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              side: BorderSide.none,
+              shape: const StadiumBorder(),
               visualDensity: VisualDensity.compact,
             );
           }),
@@ -293,24 +294,24 @@ class _DaLiuRenPageState extends State<DaLiuRenPage> {
                 Wrap(spacing: 6, runSpacing: 4, children: [
                   ChoiceChip(
                     label: Text('晚子 23-24（日柱用次日）',
-                        style: TextStyle(fontSize: 11, color: _lateZi ? p : t)),
+                        style: TextStyle(fontSize: 11, color: _lateZi ? onPrimary : t)),
                     selected: _lateZi,
                     onSelected: (_) => setState(() => _lateZi = true),
-                    selectedColor: p.withAlpha(40),
+                    selectedColor: p,
                     backgroundColor: bg,
-                    side: BorderSide(color: _lateZi ? p : b, width: 1),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                    side: BorderSide.none,
+                    shape: const StadiumBorder(),
                     visualDensity: VisualDensity.compact,
                   ),
                   ChoiceChip(
                     label: Text('早子 0-1（用当日日柱）',
-                        style: TextStyle(fontSize: 11, color: !_lateZi ? p : t)),
+                        style: TextStyle(fontSize: 11, color: !_lateZi ? onPrimary : t)),
                     selected: !_lateZi,
                     onSelected: (_) => setState(() => _lateZi = false),
-                    selectedColor: p.withAlpha(40),
+                    selectedColor: p,
                     backgroundColor: bg,
-                    side: BorderSide(color: !_lateZi ? p : b, width: 1),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                    side: BorderSide.none,
+                    shape: const StadiumBorder(),
                     visualDensity: VisualDensity.compact,
                   ),
                 ]),
@@ -325,7 +326,7 @@ class _DaLiuRenPageState extends State<DaLiuRenPage> {
           onPressed: _calc,
           icon: const Icon(Icons.auto_awesome),
           label: const Text('排盘'),
-          style: ElevatedButton.styleFrom(backgroundColor: p, foregroundColor: Colors.white),
+          style: ElevatedButton.styleFrom(),
         ),
         const SizedBox(height: 12),
         // 结果（淡入动画）
@@ -347,7 +348,7 @@ class _DaLiuRenPageState extends State<DaLiuRenPage> {
                               icon: Icons.hub_outlined,
                               trailing: Text('课体 ${_result!.keTi}',
                                   style: TextStyle(
-                                      fontSize: 11, color: t.withAlpha(150))),
+                                      fontSize: 13, color: t.withAlpha(160))),
                             ),
                             ResultInfoWrap(children: [
                               ResultTag(label: '方式', value: _result!.method),

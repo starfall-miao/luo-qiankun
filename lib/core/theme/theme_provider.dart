@@ -13,6 +13,7 @@ class ThemeProvider extends ChangeNotifier {
   static const String _opacityKey = 'acrylic_opacity';
   static const String _pureBlackKey = 'pure_black';
   static const String _floatingNavKey = 'floating_nav_bar';
+  static const String _sidebarExpandedKey = 'sidebar_expanded';
 
   ThemeMode _themeMode = ThemeMode.system;
   ColorSchemeType _colorScheme = ColorSchemeType.xuanZi;
@@ -22,6 +23,7 @@ class ThemeProvider extends ChangeNotifier {
   bool _immersiveMode = false;
   bool _pureBlack = false;
   bool _floatingNav = true;
+  bool _sidebarExpanded = true;
 
   ThemeMode get themeMode => _themeMode;
   bool get isDarkMode => _themeMode == ThemeMode.dark;
@@ -32,6 +34,7 @@ class ThemeProvider extends ChangeNotifier {
   bool get immersiveMode => _immersiveMode;
   bool get pureBlack => _pureBlack;
   bool get floatingNav => _floatingNav;
+  bool get sidebarExpanded => _sidebarExpanded;
 
   ThemeProvider() {
     _loadPrefs();
@@ -45,6 +48,7 @@ class ThemeProvider extends ChangeNotifier {
     _acrylicOpacity = prefs.getDouble(_opacityKey) ?? 0.75;
     _pureBlack = prefs.getBool(_pureBlackKey) ?? false;
     _floatingNav = prefs.getBool(_floatingNavKey) ?? true;
+    _sidebarExpanded = prefs.getBool(_sidebarExpandedKey) ?? true;
     notifyListeners();
   }
 
@@ -101,6 +105,15 @@ class ThemeProvider extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_floatingNavKey, value);
     Logger.instance.info('浮动导航栏: ${value ? "开启" : "关闭"}');
+  }
+
+  /// 桌面端侧栏展开/收起
+  Future<void> setSidebarExpanded(bool value) async {
+    if (_sidebarExpanded == value) return;
+    _sidebarExpanded = value;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_sidebarExpandedKey, value);
   }
 
   Future<void> toggleTheme() async {

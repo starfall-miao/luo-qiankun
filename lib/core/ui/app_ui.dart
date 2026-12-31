@@ -16,6 +16,20 @@ import 'package:flutter/services.dart';
 
 import '../theme/app_theme.dart';
 
+/// 表面层级作用域：卡片 / 控件按 FlClash 的 SurfaceLevel 逐级抬升。
+class AppSurfaceScope extends InheritedWidget {
+  const AppSurfaceScope({super.key, required this.level, required super.child});
+
+  final AppSurfaceLevel level;
+
+  static AppSurfaceLevel of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<AppSurfaceScope>()?.level ??
+      AppSurfaceLevel.page;
+
+  @override
+  bool updateShouldNotify(AppSurfaceScope oldWidget) => level != oldWidget.level;
+}
+
 /// 页面主体：大标题页头 + 可选分区/顶栏插槽 + 内容。
 ///
 /// 子页面（排盘 / 卦例 / 日历 / 参考 / 百宝箱）使用它统一版式，
@@ -24,7 +38,6 @@ class AppPage extends StatelessWidget {
   const AppPage({
     super.key,
     required this.title,
-    this.subtitle,
     this.actions = const [],
     this.bottom,
     required this.child,
@@ -35,10 +48,9 @@ class AppPage extends StatelessWidget {
   });
 
   final String title;
-  final String? subtitle;
   final List<Widget> actions;
 
-  /// 页头下方插槽（如参考资料的 TabBar、排盘的分段控件）。
+  /// 页头下方插槽（如参考资料的 TabBar）。
   final Widget? bottom;
   final Widget child;
   final bool showHeader;
@@ -58,76 +70,70 @@ class AppPage extends StatelessWidget {
         statusBarColor: Colors.transparent,
         statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
         statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
-        systemNavigationBarColor: scheme.surface,
+        systemNavigationBarColor: AppSurfaces.page(scheme),
         systemNavigationBarIconBrightness:
             isDark ? Brightness.light : Brightness.dark,
       ),
       child: Scaffold(
-      backgroundColor: background ?? scheme.surface,
-      floatingActionButton: floatingActionButton,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (showHeader)
-              Center(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: maxWidth),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 10, 10, 6),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
+        backgroundColor: background ?? AppSurfaces.page(scheme),
+        floatingActionButton: floatingActionButton,
+        body: AppSurfaceScope(
+          level: AppSurfaceLevel.page,
+          child: SafeArea(
+            bottom: false,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (showHeader)
+                  Center(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: maxWidth),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 8, 12, 4),
+                        child: SizedBox(
+                          height: 52,
+                          child: Row(
                             children: [
-                              Text(
-                                title,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.headlineLarge
-                                    ?.copyWith(color: scheme.onSurface),
+                              Expanded(
+                                child: Text(
+                                  title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.headlineLarge
+                                      ?.copyWith(color: scheme.onSurface),
+                                ),
                               ),
-                              if (subtitle != null)
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 2),
-                                  child: Text(
-                                    subtitle!,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                      color: scheme.onSurfaceVariant,
-                                    ),
+                              if (actions.isNotEmpty) ...[
+                                // FlClash 风格：多个页头动作共用一个 raised 胶囊底
+                                Material(
+                                  color: AppSurfaces.card(scheme),
+                                  shape: const StadiumBorder(),
+                                  clipBehavior: Clip.antiAlias,
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: actions,
                                   ),
                                 ),
+                                const SizedBox(width: 8),
+                              ],
                             ],
                           ),
                         ),
-                        for (final action in actions)
-                          Padding(
-                            padding: const EdgeInsets.only(left: 8),
-                            child: action,
-                          ),
-                        const SizedBox(width: 6),
-                      ],
+                      ),
                     ),
                   ),
-                ),
-              ),
-            if (bottom != null)
-              Center(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: maxWidth),
-                  child: bottom!,
-                ),
-              ),
-            Expanded(child: child),
-          ],
+                if (bottom != null)
+                  Center(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: maxWidth),
+                      child: bottom!,
+                    ),
+                  ),
+                Expanded(child: child),
+              ],
+            ),
+          ),
         ),
-      ),
       ),
     );
   }
@@ -140,7 +146,7 @@ class AppActionButton extends StatelessWidget {
     required this.icon,
     required this.onPressed,
     this.tooltip,
-    this.size = 20,
+    this.size = 22,
   });
 
   final IconData icon;
@@ -151,17 +157,13 @@ class AppActionButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final button = Material(
-      color: scheme.surfaceContainerHigh,
-      shape: const CircleBorder(),
-      clipBehavior: Clip.antiAlias,
+    final button = SizedBox(
+      width: 44,
+      height: 44,
       child: InkWell(
         onTap: onPressed,
-        child: SizedBox(
-          width: 40,
-          height: 40,
-          child: Icon(icon, size: size, color: scheme.onSurfaceVariant),
-        ),
+        customBorder: const CircleBorder(),
+        child: Icon(icon, size: size, color: scheme.onSurfaceVariant),
       ),
     );
     if (tooltip == null) return button;
@@ -189,20 +191,20 @@ class SectionHeader extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(6, 14, 6, 8),
+      padding: const EdgeInsets.fromLTRB(6, 22, 6, 6),
       child: Row(
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 16, color: scheme.onSurfaceVariant),
-            const SizedBox(width: 6),
+            Icon(icon, size: 20, color: scheme.onSurfaceVariant),
+            const SizedBox(width: 8),
           ],
           Expanded(
             child: Text(
               title,
-              style: theme.textTheme.labelMedium?.copyWith(
-                color: scheme.onSurfaceVariant,
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontSize: 17,
                 fontWeight: FontWeight.w600,
-                letterSpacing: 0.2,
+                color: scheme.onSurfaceVariant.withAlpha(204),
               ),
             ),
           ),
@@ -212,7 +214,7 @@ class SectionHeader extends StatelessWidget {
               behavior: HitTestBehavior.opaque,
               child: Text(
                 actionLabel!,
-                style: theme.textTheme.labelMedium?.copyWith(
+                style: theme.textTheme.labelLarge?.copyWith(
                   color: scheme.primary,
                   fontWeight: FontWeight.w600,
                 ),
@@ -232,7 +234,7 @@ class SectionCard extends StatelessWidget {
     this.padding = const EdgeInsets.all(16),
     this.onTap,
     this.color,
-    this.radius = AppRadii.lg,
+    this.radius = AppRadii.md,
     this.clipBehavior = Clip.antiAlias,
   });
 
@@ -246,17 +248,21 @@ class SectionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final nextLevel = AppSurfaceScope.of(context).next;
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(radius),
     );
     final content = Padding(padding: padding, child: child);
     return Material(
-      color: color ?? scheme.surfaceContainerLow,
+      color: color ?? nextLevel.colorOf(scheme),
       shape: shape,
       clipBehavior: clipBehavior,
-      child: onTap == null
-          ? content
-          : InkWell(onTap: onTap, child: content),
+      child: AppSurfaceScope(
+        level: nextLevel,
+        child: onTap == null
+            ? content
+            : InkWell(onTap: onTap, child: content),
+      ),
     );
   }
 }
@@ -274,6 +280,7 @@ class SettingsGroup extends StatelessWidget {
     return SectionCard(
       radius: AppRadii.group,
       padding: padding ?? EdgeInsets.zero,
+      color: AppSurfaces.card(scheme),
       child: Column(
         children: [
           for (var i = 0; i < children.length; i++) ...[
@@ -281,9 +288,9 @@ class SettingsGroup extends StatelessWidget {
               Divider(
                 height: 1,
                 thickness: 1,
-                indent: 60,
+                indent: 56,
                 endIndent: 16,
-                color: scheme.outlineVariant.withAlpha(110),
+                color: scheme.outlineVariant.withAlpha(100),
               ),
             children[i],
           ],
@@ -305,7 +312,7 @@ class SettingsRow extends StatelessWidget {
     this.onTap,
     this.destructive = false,
     this.showChevron = true,
-    this.padding = const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+    this.padding,
   });
 
   final String title;
@@ -316,7 +323,7 @@ class SettingsRow extends StatelessWidget {
   final VoidCallback? onTap;
   final bool destructive;
   final bool showChevron;
-  final EdgeInsetsGeometry padding;
+  final EdgeInsetsGeometry? padding;
 
   @override
   Widget build(BuildContext context) {
@@ -324,68 +331,76 @@ class SettingsRow extends StatelessWidget {
     final scheme = theme.colorScheme;
     final foreground = destructive ? scheme.error : scheme.onSurface;
     final hasLeading = leading != null || icon != null;
+    final hasSubtitle = subtitle != null && subtitle!.isNotEmpty;
     final row = Padding(
-      padding: padding,
-      child: Row(
-        children: [
-          if (leading != null)
-            leading!
-          else if (icon != null)
-            Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(
-                color: destructive
-                    ? scheme.errorContainer
-                    : scheme.primaryContainer,
-                borderRadius: BorderRadius.circular(11),
-              ),
-              child: Icon(
-                icon,
-                size: 19,
-                color: destructive
-                    ? scheme.onErrorContainer
-                    : scheme.onPrimaryContainer,
-              ),
-            ),
-          if (hasLeading) const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  title,
-                  style: theme.textTheme.bodyLarge?.copyWith(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w500,
-                    color: foreground,
-                    height: 1.25,
-                  ),
+      padding: padding ??
+          EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: hasSubtitle ? 10 : 15.5,
+          ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 44),
+        child: Row(
+          children: [
+            if (leading != null)
+              leading!
+            else if (icon != null)
+              Container(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(
+                  color: destructive
+                      ? scheme.error
+                      : scheme.primary,
+                  borderRadius: BorderRadius.circular(AppRadii.badge),
                 ),
-                if (subtitle != null && subtitle!.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Text(
-                      subtitle!,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
+                child: Icon(
+                  icon,
+                  size: 18,
+                  color: destructive
+                      ? scheme.onError
+                      : scheme.onPrimary,
+                ),
+              ),
+            if (hasLeading) const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    title,
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w400,
+                      color: foreground,
                     ),
                   ),
-              ],
+                  if (hasSubtitle)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 1),
+                      child: Text(
+                        subtitle!,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontSize: 15,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ),
-          ),
-          if (trailing != null) ...[
-            const SizedBox(width: 8),
-            trailing!,
-          ] else if (onTap != null && showChevron)
-            Icon(
-              Icons.chevron_right_rounded,
-              size: 22,
-              color: scheme.onSurfaceVariant,
-            ),
-        ],
+            if (trailing != null) ...[
+              const SizedBox(width: 8),
+              trailing!,
+            ] else if (onTap != null && showChevron)
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 22,
+                color: scheme.onSurfaceVariant,
+              ),
+          ],
+        ),
       ),
     );
     if (onTap == null) return row;
@@ -430,11 +445,12 @@ class SegmentedPill<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final track = scheme.surfaceContainerHigh;
     return Container(
+      height: 44,
       padding: padding,
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerHigh,
+        color: track,
         borderRadius: BorderRadius.circular(AppRadii.pill),
       ),
       child: Row(
@@ -446,8 +462,7 @@ class SegmentedPill<T> extends StatelessWidget {
               selected: segment.value == value,
               onTap: () => onChanged(segment.value),
               scheme: scheme,
-              isDark: isDark,
-              textStyle: Theme.of(context).textTheme.labelMedium,
+              textStyle: Theme.of(context).textTheme.labelLarge,
             ),
         ],
       ),
@@ -461,7 +476,6 @@ class _Segment<T> extends StatelessWidget {
     required this.selected,
     required this.onTap,
     required this.scheme,
-    required this.isDark,
     required this.textStyle,
   });
 
@@ -469,7 +483,6 @@ class _Segment<T> extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
   final ColorScheme scheme;
-  final bool isDark;
   final TextStyle? textStyle;
 
   @override
@@ -478,17 +491,18 @@ class _Segment<T> extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
+        duration: const Duration(milliseconds: 220),
         curve: Curves.easeOutCubic,
-        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
+        height: 36,
+        padding: const EdgeInsets.symmetric(horizontal: 15),
         decoration: BoxDecoration(
-          color: selected ? scheme.surface : Colors.transparent,
+          color: selected ? scheme.primary : Colors.transparent,
           borderRadius: BorderRadius.circular(AppRadii.pill),
           boxShadow: selected
               ? [
                   BoxShadow(
-                    color: Colors.black.withAlpha(isDark ? 90 : 16),
-                    blurRadius: 10,
+                    color: scheme.shadow.withAlpha(18),
+                    blurRadius: 6,
                     offset: const Offset(0, 2),
                   ),
                 ]
@@ -501,16 +515,16 @@ class _Segment<T> extends StatelessWidget {
               Icon(
                 segment.icon,
                 size: 16,
-                color: selected ? scheme.primary : scheme.onSurfaceVariant,
+                color: selected ? scheme.onPrimary : scheme.onSurfaceVariant,
               ),
               const SizedBox(width: 6),
             ],
             Text(
               segment.label,
               style: textStyle?.copyWith(
-                fontSize: 13.5,
-                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                color: selected ? scheme.onSurface : scheme.onSurfaceVariant,
+                fontSize: 15,
+                fontWeight: selected ? FontWeight.w500 : FontWeight.w400,
+                color: selected ? scheme.onPrimary : scheme.onSurfaceVariant,
               ),
             ),
           ],
@@ -599,7 +613,9 @@ class AppEmptyState extends StatelessWidget {
             const SizedBox(height: 16),
             Text(
               title,
-              style: theme.textTheme.titleMedium?.copyWith(
+              style: theme.textTheme.headlineSmall?.copyWith(
+                fontSize: 20,
+                fontWeight: FontWeight.w600,
                 color: scheme.onSurface,
               ),
             ),
@@ -608,7 +624,7 @@ class AppEmptyState extends StatelessWidget {
               Text(
                 message!,
                 textAlign: TextAlign.center,
-                style: theme.textTheme.bodySmall?.copyWith(
+                style: theme.textTheme.bodyMedium?.copyWith(
                   color: scheme.onSurfaceVariant,
                 ),
               ),
@@ -644,10 +660,10 @@ class AppBadge extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final fg = foregroundColor ?? scheme.onSecondaryContainer;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
       decoration: BoxDecoration(
         color: color ?? scheme.secondaryContainer,
-        borderRadius: BorderRadius.circular(AppRadii.pill),
+        borderRadius: BorderRadius.circular(AppRadii.badge),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

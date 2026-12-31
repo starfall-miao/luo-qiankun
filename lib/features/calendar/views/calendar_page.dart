@@ -35,7 +35,6 @@ class _CalendarPageState extends State<CalendarPage> {
         builder: (ctx, cal, _) {
           return AppPage(
             title: '日历',
-            subtitle: '万年历 · 宜忌 · 节气',
             actions: [
               AppActionButton(
                 icon: Icons.today_rounded,

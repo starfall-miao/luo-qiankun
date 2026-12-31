@@ -75,13 +75,73 @@ class _ColorSchemeMeta {
 class AppRadii {
   AppRadii._();
 
+  static const double xs = 4;
+  static const double badge = 8;
   static const double sm = 12;
   static const double md = 16;
   static const double lg = 20;
   static const double xl = 24;
   static const double group = 26;
   static const double dialog = 28;
+  static const double sheet = 28;
+  static const double alert = 34;
   static const double pill = 999;
+}
+
+/// 表面层级（对齐 FlClash 的 SurfaceLevel）
+enum AppSurfaceLevel {
+  page,
+  card,
+  block,
+  inset;
+
+  AppSurfaceLevel get next => switch (this) {
+        page => card,
+        card => block,
+        block || inset => inset,
+      };
+
+  Color colorOf(ColorScheme scheme) {
+    final dark = scheme.brightness == Brightness.dark;
+    return switch (this) {
+      page => dark ? scheme.surface : scheme.surfaceContainer,
+      card => dark ? scheme.surfaceContainer : scheme.surfaceBright,
+      block => dark ? scheme.surfaceContainerHigh : scheme.surfaceContainer,
+      inset => scheme.surfaceContainerHighest,
+    };
+  }
+}
+
+/// 表面颜色快捷入口（对应 FlClash 的 SurfaceLevel.page/card/block/inset 等）
+class AppSurfaces {
+  AppSurfaces._();
+
+  static Color page(ColorScheme scheme) =>
+      AppSurfaceLevel.page.colorOf(scheme);
+  static Color card(ColorScheme scheme) =>
+      AppSurfaceLevel.card.colorOf(scheme);
+  static Color block(ColorScheme scheme) =>
+      AppSurfaceLevel.block.colorOf(scheme);
+  static Color inset(ColorScheme scheme) =>
+      AppSurfaceLevel.inset.colorOf(scheme);
+
+  /// 悬浮底板：浅色取 card，深色取 block
+  static Color floating(ColorScheme scheme) =>
+      scheme.brightness == Brightness.dark
+          ? block(scheme)
+          : card(scheme);
+
+  /// 桌面侧栏 / 移动顶栏 chrome
+  static Color chrome(ColorScheme scheme) =>
+      scheme.brightness == Brightness.dark
+          ? scheme.surfaceContainerLow
+          : scheme.surfaceContainerHighest;
+
+  /// 对话框 / 底部弹窗（深色提升一级）
+  static Color dialog(ColorScheme scheme) =>
+      scheme.brightness == Brightness.dark
+          ? scheme.surfaceContainerHigh
+          : scheme.surfaceBright;
 }
 
 /// 主题配置
@@ -140,71 +200,85 @@ class AppTheme {
       brightness: brightness,
       colorScheme: scheme,
       fontFamily: 'HarmonyOS_Sans_SC',
-      scaffoldBackgroundColor: scheme.surface,
+      scaffoldBackgroundColor: AppSurfaces.page(scheme),
     );
 
-    // 字体层级：标题更紧凑，正文行距更舒展（对齐 FlClash 的 app 文本层级）。
+    // 字体层级对齐 FlClash（iOS Dynamic Type 缩放）：
+    // 页标题 24、分组标题/正文 17、副标题 15、脚注 13、说明 12。
     final textTheme = base.textTheme.copyWith(
       displaySmall: base.textTheme.displaySmall?.copyWith(
-        fontWeight: FontWeight.w700,
-        letterSpacing: -0.6,
-      ),
-      headlineLarge: base.textTheme.headlineLarge?.copyWith(
         fontSize: 30,
         fontWeight: FontWeight.w700,
-        letterSpacing: -0.5,
-        height: 1.15,
+        letterSpacing: 0,
+      ),
+      headlineLarge: base.textTheme.headlineLarge?.copyWith(
+        fontSize: 24,
+        fontWeight: FontWeight.w600,
+        letterSpacing: 0,
+        height: 1.25,
       ),
       headlineMedium: base.textTheme.headlineMedium?.copyWith(
-        fontSize: 26,
-        fontWeight: FontWeight.w700,
-        letterSpacing: -0.3,
+        fontSize: 22,
+        fontWeight: FontWeight.w600,
+        letterSpacing: 0,
+        height: 1.27,
       ),
       headlineSmall: base.textTheme.headlineSmall?.copyWith(
-        fontSize: 22,
-        fontWeight: FontWeight.w700,
+        fontSize: 20,
+        fontWeight: FontWeight.w600,
+        letterSpacing: 0,
+        height: 1.25,
       ),
       titleLarge: base.textTheme.titleLarge?.copyWith(
         fontSize: 20,
-        fontWeight: FontWeight.w700,
+        fontWeight: FontWeight.w600,
+        letterSpacing: 0,
       ),
       titleMedium: base.textTheme.titleMedium?.copyWith(
-        fontSize: 16,
+        fontSize: 17,
         fontWeight: FontWeight.w600,
+        letterSpacing: 0,
       ),
       titleSmall: base.textTheme.titleSmall?.copyWith(
-        fontSize: 14,
+        fontSize: 15,
         fontWeight: FontWeight.w600,
+        letterSpacing: 0,
       ),
       bodyLarge: base.textTheme.bodyLarge?.copyWith(
-        fontSize: 15,
-        height: 1.5,
+        fontSize: 17,
+        height: 1.3,
+        letterSpacing: 0,
       ),
       bodyMedium: base.textTheme.bodyMedium?.copyWith(
-        fontSize: 14,
-        height: 1.5,
+        fontSize: 15,
+        height: 1.35,
+        letterSpacing: 0,
       ),
       bodySmall: base.textTheme.bodySmall?.copyWith(
-        fontSize: 12.5,
+        fontSize: 13,
         height: 1.4,
+        letterSpacing: 0,
       ),
       labelLarge: base.textTheme.labelLarge?.copyWith(
-        fontSize: 14,
+        fontSize: 15,
         fontWeight: FontWeight.w600,
+        letterSpacing: 0,
       ),
       labelMedium: base.textTheme.labelMedium?.copyWith(
-        fontSize: 12,
+        fontSize: 13,
         fontWeight: FontWeight.w600,
+        letterSpacing: 0,
       ),
       labelSmall: base.textTheme.labelSmall?.copyWith(
-        fontSize: 11,
+        fontSize: 12,
         fontWeight: FontWeight.w500,
+        letterSpacing: 0,
       ),
     );
 
     final pill = const StadiumBorder();
     final cardShape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(AppRadii.lg),
+      borderRadius: BorderRadius.circular(AppRadii.md),
     );
     final inputBorder = OutlineInputBorder(
       borderRadius: BorderRadius.circular(AppRadii.md),
@@ -213,8 +287,8 @@ class AppTheme {
 
     return base.copyWith(
       textTheme: textTheme,
-      canvasColor: scheme.surface,
-      cardColor: scheme.surfaceContainerLow,
+      canvasColor: AppSurfaces.page(scheme),
+      cardColor: AppSurfaces.card(scheme),
       dividerColor: scheme.outlineVariant,
       splashColor: scheme.primary.withAlpha(isDark ? 28 : 16),
       highlightColor: scheme.primary.withAlpha(isDark ? 18 : 10),
@@ -239,9 +313,10 @@ class AppTheme {
         systemOverlayStyle: isDark
             ? SystemUiOverlayStyle.light
             : SystemUiOverlayStyle.dark,
-        centerTitle: true,
+        centerTitle: false,
         titleTextStyle: textTheme.titleLarge?.copyWith(
-          fontSize: 18,
+          fontSize: 20,
+          fontWeight: FontWeight.w600,
           color: scheme.onSurface,
         ),
       ),
@@ -249,7 +324,7 @@ class AppTheme {
       // ── 卡片：无阴影、大圆角、分层底色 ──
       cardTheme: CardThemeData(
         elevation: 0,
-        color: scheme.surfaceContainerLow,
+        color: AppSurfaces.card(scheme),
         surfaceTintColor: Colors.transparent,
         margin: EdgeInsets.zero,
         clipBehavior: Clip.antiAlias,
@@ -307,7 +382,7 @@ class AppTheme {
       // ── 输入框：填充式、无边框、聚焦描边 ──
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: scheme.surfaceContainerHigh,
+        fillColor: scheme.surfaceContainerHighest,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         hintStyle: textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
         labelStyle: textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
@@ -336,10 +411,10 @@ class AppTheme {
       navigationBarTheme: NavigationBarThemeData(
         elevation: 0,
         height: 64,
-        backgroundColor: scheme.surfaceContainerLow,
+        backgroundColor: AppSurfaces.floating(scheme),
         surfaceTintColor: Colors.transparent,
         shadowColor: Colors.transparent,
-        indicatorColor: scheme.primaryContainer,
+        indicatorColor: scheme.primary,
         indicatorShape: pill,
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
@@ -368,10 +443,10 @@ class AppTheme {
       // ── 弹层 ──
       dialogTheme: DialogThemeData(
         elevation: 2,
-        backgroundColor: scheme.surfaceContainerHigh,
+        backgroundColor: AppSurfaces.dialog(scheme),
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadii.dialog),
+          borderRadius: BorderRadius.circular(AppRadii.alert),
         ),
         titleTextStyle: textTheme.titleLarge?.copyWith(
           fontSize: 18,
@@ -383,14 +458,14 @@ class AppTheme {
       ),
       bottomSheetTheme: BottomSheetThemeData(
         elevation: 0,
-        backgroundColor: scheme.surfaceContainerLow,
-        modalBackgroundColor: scheme.surfaceContainerLow,
+        backgroundColor: AppSurfaces.dialog(scheme),
+        modalBackgroundColor: AppSurfaces.dialog(scheme),
         surfaceTintColor: Colors.transparent,
         showDragHandle: true,
         dragHandleColor: scheme.onSurfaceVariant.withAlpha(120),
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(
-            top: Radius.circular(AppRadii.dialog),
+            top: Radius.circular(AppRadii.sheet),
           ),
         ),
       ),
@@ -408,7 +483,7 @@ class AppTheme {
       ),
       popupMenuTheme: PopupMenuThemeData(
         elevation: 2,
-        color: scheme.surfaceContainerHigh,
+        color: AppSurfaces.dialog(scheme),
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadii.md),
@@ -431,16 +506,19 @@ class AppTheme {
       chipTheme: ChipThemeData(
         elevation: 0,
         pressElevation: 0,
-        backgroundColor: scheme.surfaceContainerHigh,
-        selectedColor: scheme.secondaryContainer,
+        backgroundColor: AppSurfaces.card(scheme),
+        selectedColor: scheme.primary,
+        disabledColor: AppSurfaces.inset(scheme),
         side: BorderSide.none,
         shape: pill,
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-        labelStyle: textTheme.labelMedium?.copyWith(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        labelStyle: textTheme.labelLarge?.copyWith(
           color: scheme.onSurfaceVariant,
+          fontWeight: FontWeight.w500,
         ),
-        secondaryLabelStyle: textTheme.labelMedium?.copyWith(
-          color: scheme.onSecondaryContainer,
+        secondaryLabelStyle: textTheme.labelLarge?.copyWith(
+          color: scheme.onPrimary,
+          fontWeight: FontWeight.w500,
         ),
         showCheckmark: false,
       ),
@@ -463,8 +541,8 @@ class AppTheme {
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(
         color: scheme.primary,
-        linearTrackColor: scheme.surfaceContainerHighest,
-        circularTrackColor: scheme.surfaceContainerHighest,
+        linearTrackColor: AppSurfaces.inset(scheme),
+        circularTrackColor: AppSurfaces.inset(scheme),
       ),
 
       // ── 滚动条：桌面端常显、细胶囊 ──

@@ -2,6 +2,7 @@
 // 配色参考 hexagram.qiankunyi.com.cn
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../shared/constants/yao_plain_desc.dart';
 import '../../settings/settings_provider.dart';
 import '../models/yao_model.dart';
@@ -87,8 +88,8 @@ class GuaWidget extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(12),
+        color: AppSurfaces.block(theme.colorScheme),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: theme.colorScheme.outlineVariant,
           width: 1,
@@ -119,7 +120,7 @@ class GuaWidget extends StatelessWidget {
           Text(
             guaNameCN[gua.name] ?? '未知卦',
             style: TextStyle(
-              fontSize: 17,
+              fontSize: 18,
               fontWeight: FontWeight.bold,
               color: textColor,
             ),
@@ -130,7 +131,7 @@ class GuaWidget extends StatelessWidget {
           // 六冲/六合简短标记
           Text(
             '${_guaGongCN[gua.gong] ?? ''}宫',
-            style: TextStyle(fontSize: 12, color: textColor.withAlpha(220), fontWeight: FontWeight.w500),
+            style: TextStyle(fontSize: 13.5, color: textColor.withAlpha(220), fontWeight: FontWeight.w500),
           ),
         ],
       ),
@@ -150,7 +151,7 @@ class GuaWidget extends StatelessWidget {
       ),
       child: Text(
         _wuXingCN[wx] ?? '',
-        style: TextStyle(fontSize: 11, color: color, fontWeight: FontWeight.w600),
+        style: TextStyle(fontSize: 12.5, color: color, fontWeight: FontWeight.w600),
       ),
     );
   }
@@ -181,13 +182,13 @@ class GuaWidget extends StatelessWidget {
             // 天干
             if (ds.showTianGan) Text(
               _tianGanCN[yao.tianGan] ?? '',
-              style: TextStyle(fontSize: 13, color: textColor.withAlpha(220)),
+              style: TextStyle(fontSize: 15, color: textColor.withAlpha(220)),
             ),
             if (ds.showTianGan) const SizedBox(width: 2),
             // 地支
             Text(
               _diZhiCN[yao.diZhi] ?? '',
-              style: TextStyle(fontSize: 13, color: textColor),
+              style: TextStyle(fontSize: 15, color: textColor),
             ),
             const SizedBox(width: 2),
             // 五行小标记
@@ -242,7 +243,7 @@ class GuaWidget extends StatelessWidget {
       alignment: Alignment.center,
       child: Text(
         _liuShenCN[yao.liuShen]!.substring(0, 1),
-        style: TextStyle(fontSize: 11, color: color, fontWeight: FontWeight.bold),
+        style: TextStyle(fontSize: 12.5, color: color, fontWeight: FontWeight.bold),
       ),
     );
   }
@@ -255,7 +256,7 @@ class GuaWidget extends StatelessWidget {
           color: const Color(0xFFD32F2F).withAlpha(30),
           borderRadius: BorderRadius.circular(3),
         ),
-        child: const Text('世', style: TextStyle(fontSize: 11, color: Color(0xFFD32F2F), fontWeight: FontWeight.bold)),
+        child: const Text('世', style: TextStyle(fontSize: 12.5, color: Color(0xFFD32F2F), fontWeight: FontWeight.bold)),
       );
     }
     if (yao.isYing) {
@@ -265,7 +266,7 @@ class GuaWidget extends StatelessWidget {
           color: const Color(0xFF1976D2).withAlpha(30),
           borderRadius: BorderRadius.circular(3),
         ),
-        child: const Text('应', style: TextStyle(fontSize: 11, color: Color(0xFF1976D2), fontWeight: FontWeight.bold)),
+        child: const Text('应', style: TextStyle(fontSize: 12.5, color: Color(0xFF1976D2), fontWeight: FontWeight.bold)),
       );
     }
     return const SizedBox.shrink();
@@ -286,7 +287,7 @@ class GuaWidget extends StatelessWidget {
           borderRadius: BorderRadius.circular(3),
         ),
         child: Text(isJin ? '化进' : '化退',
-            style: TextStyle(fontSize: 10, color: color)),
+            style: TextStyle(fontSize: 11.5, color: color)),
       ),
     );
   }
@@ -296,7 +297,7 @@ class GuaWidget extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(left: 4),
       child: Text(yao.naYin!,
-          style: const TextStyle(fontSize: 9, color: Color(0xFF8D6E63))),
+          style: const TextStyle(fontSize: 10.5, color: Color(0xFF8D6E63))),
     );
   }
 
@@ -316,7 +317,7 @@ class GuaWidget extends StatelessWidget {
               borderRadius: BorderRadius.circular(3),
             ),
             child: Text(sha,
-                style: const TextStyle(fontSize: 9, color: Color(0xFF6A1B9A))),
+                style: const TextStyle(fontSize: 10.5, color: Color(0xFF6A1B9A))),
           ),
       ]),
     );
@@ -333,7 +334,7 @@ class GuaWidget extends StatelessWidget {
             color: const Color(0xFFB71C1C).withAlpha(25),
             borderRadius: BorderRadius.circular(3),
           ),
-          child: const Text('月破', style: TextStyle(fontSize: 10, color: Color(0xFFB71C1C))),
+          child: const Text('月破', style: TextStyle(fontSize: 11.5, color: Color(0xFFB71C1C))),
         ),
       );
     }
@@ -346,7 +347,7 @@ class GuaWidget extends StatelessWidget {
             color: const Color(0xFF546E7A).withAlpha(25),
             borderRadius: BorderRadius.circular(3),
           ),
-          child: const Text('日破', style: TextStyle(fontSize: 10, color: Color(0xFF546E7A))),
+          child: const Text('日破', style: TextStyle(fontSize: 11.5, color: Color(0xFF546E7A))),
         ),
       );
     }
@@ -359,7 +360,7 @@ class GuaWidget extends StatelessWidget {
             color: const Color(0xFF2E7D32).withAlpha(25),
             borderRadius: BorderRadius.circular(3),
           ),
-          child: const Text('暗动', style: TextStyle(fontSize: 10, color: Color(0xFF2E7D32))),
+          child: const Text('暗动', style: TextStyle(fontSize: 11.5, color: Color(0xFF2E7D32))),
         ),
       );
     }
@@ -419,7 +420,7 @@ class GuaWidget extends StatelessWidget {
     final color = _wuXingColor(wx);
     return Text(
       _wuXingCN[wx] ?? '',
-      style: TextStyle(fontSize: 10, color: color.withAlpha(180)),
+      style: TextStyle(fontSize: 11.5, color: color.withAlpha(180)),
     );
   }
 
@@ -435,7 +436,7 @@ class GuaWidget extends StatelessWidget {
       ),
       child: Text(
         _liuQinCN[yao.liuQin] ?? '',
-        style: TextStyle(fontSize: 11, color: color, fontWeight: FontWeight.w500),
+        style: TextStyle(fontSize: 12.5, color: color, fontWeight: FontWeight.w500),
       ),
     );
   }
@@ -451,7 +452,7 @@ class GuaWidget extends StatelessWidget {
       ),
       child: Text(
         _wangShuaiCN[level] ?? '',
-        style: TextStyle(fontSize: 11, color: color, fontWeight: FontWeight.w600),
+        style: TextStyle(fontSize: 12.5, color: color, fontWeight: FontWeight.w600),
       ),
     );
   }
@@ -481,7 +482,7 @@ class GuaWidget extends StatelessWidget {
           ),
           child: Text(
             e.key,
-            style: TextStyle(fontSize: 10, color: e.value, fontWeight: FontWeight.bold),
+            style: TextStyle(fontSize: 11.5, color: e.value, fontWeight: FontWeight.bold),
           ),
         );
       }).toList(),
@@ -496,7 +497,7 @@ class GuaWidget extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       child: Text(
         shiStr,
-        style: TextStyle(fontSize: 11, color: textColor.withAlpha(200), fontWeight: FontWeight.w500),
+        style: TextStyle(fontSize: 12.5, color: textColor.withAlpha(200), fontWeight: FontWeight.w500),
       ),
     );
   }
@@ -545,9 +546,9 @@ class GuaWidget extends StatelessWidget {
                 ),
               ),
               Text('📖 爻位详解 · $pos爻',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: theme.colorScheme.primary)),
+                  style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold, color: theme.colorScheme.primary)),
               const SizedBox(height: 4),
-              Text('点击任意处可关闭', style: TextStyle(fontSize: 12, color: textColor.withAlpha(100))),
+              Text('点击任意处可关闭', style: TextStyle(fontSize: 13.5, color: textColor.withAlpha(100))),
               const SizedBox(height: 16),
 
               // ── 1. 基本信息 ──
@@ -682,7 +683,7 @@ class GuaWidget extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: primary)),
+          Text(title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: primary)),
           const SizedBox(height: 8),
           ...rows,
         ],
@@ -703,18 +704,18 @@ class GuaWidget extends StatelessWidget {
               SizedBox(
                 width: 56,
                 child: Text(label,
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: textColor.withAlpha(180))),
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: textColor.withAlpha(180))),
               ),
               Expanded(
                 child: Text(value,
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: textColor)),
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: textColor)),
               ),
             ],
           ),
           Padding(
             padding: const EdgeInsets.only(left: 56, top: 1),
             child: Text(desc,
-                style: TextStyle(fontSize: 12, color: textColor.withAlpha(120))),
+                style: TextStyle(fontSize: 13.5, color: textColor.withAlpha(120))),
           ),
         ],
       ),

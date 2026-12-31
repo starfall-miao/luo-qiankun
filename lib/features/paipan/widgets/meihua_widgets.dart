@@ -54,7 +54,7 @@ class MeihuaAnnotationView extends StatelessWidget {
                 child: Text(
                   label,
                   style: TextStyle(
-                    fontSize: 11.5,
+                    fontSize: 13,
                     color: scheme.onSurfaceVariant,
                   ),
                 ),
@@ -63,7 +63,7 @@ class MeihuaAnnotationView extends StatelessWidget {
                 child: Text(
                   value,
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: 15,
                     height: 1.5,
                     color: color ?? scheme.onSurface,
                   ),
@@ -98,7 +98,7 @@ class MeihuaAnnotationView extends StatelessWidget {
               Text(
                 '卦象标注',
                 style: TextStyle(
-                  fontSize: 13,
+                  fontSize: 15,
                   fontWeight: FontWeight.w700,
                   color: scheme.onSurface,
                 ),
@@ -204,7 +204,7 @@ class MeihuaTiYongView extends StatelessWidget {
               Text(
                 '体用生克',
                 style: TextStyle(
-                  fontSize: 14,
+                  fontSize: 17,
                   fontWeight: FontWeight.bold,
                   color: accent,
                 ),
@@ -221,12 +221,12 @@ class MeihuaTiYongView extends StatelessWidget {
                         vertical: 6, horizontal: 10),
                     decoration: BoxDecoration(
                       color: accent.withAlpha(20),
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
                       tiPart,
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 15,
                         color: accent,
                         fontWeight: FontWeight.w500,
                       ),
@@ -245,12 +245,12 @@ class MeihuaTiYongView extends StatelessWidget {
                         vertical: 6, horizontal: 10),
                     decoration: BoxDecoration(
                       color: accent.withAlpha(20),
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
                       yongPart,
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 15,
                         color: accent,
                         fontWeight: FontWeight.w500,
                       ),
@@ -266,7 +266,7 @@ class MeihuaTiYongView extends StatelessWidget {
               relationLabel,
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 15,
+                fontSize: 17,
                 fontWeight: FontWeight.bold,
                 color: accent,
               ),
@@ -279,11 +279,11 @@ class MeihuaTiYongView extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
               decoration: BoxDecoration(
                 color: accent.withAlpha(14),
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
                 MeihuaEngine.getBianTiYong(result),
-                style: TextStyle(fontSize: 12, height: 1.5, color: accent),
+                style: TextStyle(fontSize: 15, height: 1.5, color: accent),
                 textAlign: TextAlign.center,
               ),
             ),

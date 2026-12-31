@@ -37,14 +37,14 @@ void main() {
     // 等设置加载完成（先显示启动占位，再进入主界面）
     await tester.pumpAndSettle();
 
-    // NavigationBar destinations should be visible
+    // 导航 destinations should be visible
     // 注意：'排盘' 可能出现2处（底部导航 + 排盘页按钮），用 findsWidgets 断言至少存在
     expect(find.text('排盘'), findsWidgets);
     expect(find.text('卦例'), findsWidgets);
     expect(find.text('日历'), findsWidgets);
     expect(find.text('参考'), findsWidgets);
     expect(find.text('百宝箱'), findsWidgets);
-    // 底部导航栏存在
-    expect(find.byType(NavigationBar), findsOneWidget);
+    // 底部悬浮 Dock 存在
+    expect(find.byKey(const ValueKey('app-mobile-dock')), findsOneWidget);
   });
 }

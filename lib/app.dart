@@ -303,7 +303,7 @@ class _MainShellState extends State<MainShell> {
       child: Stack(
         children: [
           Scaffold(
-            backgroundColor: scheme.surface,
+            backgroundColor: AppSurfaces.page(scheme),
             body: Row(
               children: [
                 // 桌面端：左侧导航侧栏
@@ -349,120 +349,166 @@ class _MainShellState extends State<MainShell> {
 
   Widget _buildSidebar(ThemeData theme, ThemeProvider tp) {
     final scheme = theme.colorScheme;
+    final expanded = tp.sidebarExpanded;
     final int alpha = (tp.acrylicOpacity * 255).round().clamp(0, 255).toInt();
-    final sidebarColor = tp.acrylicEffect
-        ? scheme.surfaceContainerLow.withAlpha(alpha)
-        : scheme.surfaceContainerLow;
+    final chrome = AppSurfaces.chrome(scheme);
+    final sidebarColor = tp.acrylicEffect ? chrome.withAlpha(alpha) : chrome;
 
-    return Container(
-      width: 236,
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 250),
+      curve: Curves.easeOutCubic,
+      width: expanded ? 220 : 56,
       decoration: BoxDecoration(
         color: sidebarColor,
         border: Border(
           right: BorderSide(
-            color: scheme.outlineVariant.withAlpha(110),
+            color: scheme.outlineVariant.withAlpha(120),
             width: 1,
           ),
         ),
       ),
-      child: SafeArea(
-        right: false,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // 品牌区
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 20, 16, 18),
-              child: Row(
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(AppRadii.md),
-                    child: Image.asset(
-                      'assets/images/app_icon.png',
-                      width: 42,
-                      height: 42,
-                      fit: BoxFit.cover,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          '落·乾坤',
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 1),
-                        Text(
-                          '离线易学工具',
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            // 导航项
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                children: [
-                  for (var i = 0; i < 5; i++)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 4),
-                      child: _SidebarTile(
-                        icon: _icons[i],
-                        iconKey: _navKeys[i],
-                        label: _labels[i],
-                        selected: i == _currentIndex,
-                        onTap: () => _onTabSelected(i),
+      child: ClipRect(
+        child: SafeArea(
+          right: false,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // 品牌区
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                    expanded ? 16 : 12, 16, expanded ? 12 : 6, 8),
+                child: Row(
+                  mainAxisAlignment: expanded
+                      ? MainAxisAlignment.start
+                      : MainAxisAlignment.center,
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(AppRadii.badge),
+                      child: Image.asset(
+                        'assets/images/app_icon.png',
+                        width: expanded ? 34 : 30,
+                        height: expanded ? 34 : 30,
+                        fit: BoxFit.cover,
                       ),
                     ),
-                ],
-              ),
-            ),
-            // 底部：主题切换
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 14),
-              child: Material(
-                color: scheme.surfaceContainerHigh,
-                borderRadius: BorderRadius.circular(AppRadii.md),
-                clipBehavior: Clip.antiAlias,
-                child: InkWell(
-                  onTap: () => tp.toggleTheme(),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 11),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          tp.themeMode == ThemeMode.dark
-                              ? Icons.light_mode_rounded
-                              : Icons.dark_mode_rounded,
-                          size: 18,
-                          color: scheme.onSurfaceVariant,
+                    if (expanded) ...[
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              '落·乾坤',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            Text(
+                              '离线易学工具',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: 8),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              // 折叠按钮（FlClash 侧栏顶部的 sidebar toggle）
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: expanded ? 12 : 8),
+                child: _SidebarButtonShell(
+                  tooltip: expanded ? '收起侧栏' : '展开侧栏',
+                  onTap: () => tp.setSidebarExpanded(!expanded),
+                  child: Row(
+                    mainAxisAlignment: expanded
+                        ? MainAxisAlignment.start
+                        : MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        expanded
+                            ? Icons.menu_open_rounded
+                            : Icons.menu_rounded,
+                        size: 22,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                      if (expanded) ...[
+                        const SizedBox(width: 12),
                         Text(
-                          tp.themeMode == ThemeMode.dark ? '浅色模式' : '深色模式',
-                          style: theme.textTheme.labelMedium?.copyWith(
+                          '收起侧栏',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            fontSize: 15,
                             color: scheme.onSurfaceVariant,
                           ),
                         ),
                       ],
-                    ),
+                    ],
                   ),
                 ),
               ),
-            ),
-          ],
+              const SizedBox(height: 8),
+              // 导航项
+              Expanded(
+                child: ListView(
+                  padding: EdgeInsets.symmetric(horizontal: expanded ? 12 : 8),
+                  children: [
+                    for (var i = 0; i < 5; i++)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 4),
+                        child: _SidebarTile(
+                          icon: _icons[i],
+                          iconKey: _navKeys[i],
+                          label: _labels[i],
+                          selected: i == _currentIndex,
+                          expanded: expanded,
+                          onTap: () => _onTabSelected(i),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              // 底部：主题切换
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                    expanded ? 12 : 8, 8, expanded ? 12 : 8, 14),
+                child: _SidebarButtonShell(
+                  tooltip:
+                      tp.themeMode == ThemeMode.dark ? '浅色模式' : '深色模式',
+                  background: AppSurfaces.card(scheme),
+                  onTap: () => tp.toggleTheme(),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        tp.themeMode == ThemeMode.dark
+                            ? Icons.light_mode_rounded
+                            : Icons.dark_mode_rounded,
+                        size: 20,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                      if (expanded) ...[
+                        const SizedBox(width: 8),
+                        Text(
+                          tp.themeMode == ThemeMode.dark ? '浅色模式' : '深色模式',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            fontSize: 15,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -472,76 +518,117 @@ class _MainShellState extends State<MainShell> {
 
   Widget _buildMobileNav(ThemeData theme, ThemeProvider tp) {
     final scheme = theme.colorScheme;
-    final List<NavigationDestination> destinations = [
-      for (var i = 0; i < 5; i++)
-        NavigationDestination(
-          icon: KeyedSubtree(
-            key: _navKeys[i],
-            child: Icon(_icons[i]),
-          ),
-          label: _labels[i],
-        ),
-    ];
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final bottomMargin = bottomInset > 21 ? bottomInset : 21.0;
+    final dock = _MobileDock(
+      key: const ValueKey('app-mobile-dock'),
+      icons: _icons,
+      labels: _labels,
+      navKeys: _navKeys,
+      selectedIndex: _currentIndex,
+      onSelected: _onTabSelected,
+    );
 
-    // 停靠式底栏
+    // 停靠式底栏（关闭悬浮导航时的回退样式）
     if (!tp.floatingNav) {
-      return NavigationBar(
-        selectedIndex: _currentIndex,
-        onDestinationSelected: _onTabSelected,
-        destinations: destinations,
+      return ColoredBox(
+        color: AppSurfaces.chrome(scheme),
+        child: SafeArea(
+          top: false,
+          child: SizedBox(height: 62, child: dock),
+        ),
       );
     }
-
-    // 悬浮胶囊导航：毛玻璃底板 + 透明 NavigationBar
-    // 悬浮样式由外层 SafeArea 负责底部安全区，去掉 NavigationBar 内部的底栏内边距
-    final navBar = MediaQuery.removePadding(
-      context: context,
-      removeBottom: true,
-      child: NavigationBar(
-        selectedIndex: _currentIndex,
-        onDestinationSelected: _onTabSelected,
-        destinations: destinations,
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        shadowColor: Colors.transparent,
-      ),
-    );
 
     final radius = BorderRadius.circular(AppRadii.pill);
     final floating = tp.acrylicEffect
         ? AppGlass(
             borderRadius: radius,
             opacity: tp.acrylicOpacity,
-            blur: 28,
-            child: navBar,
+            blur: 24,
+            child: dock,
           )
         : ClipRRect(
             borderRadius: radius,
-            child: Material(
-              color: scheme.surfaceContainerLow,
-              child: navBar,
+            child: ColoredBox(
+              color: AppSurfaces.floating(scheme),
+              child: dock,
             ),
           );
 
-    return SafeArea(
-      top: false,
-      minimum: const EdgeInsets.only(bottom: 6),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-        child: floating,
+    return Padding(
+      padding: EdgeInsets.fromLTRB(21, 0, 21, bottomMargin),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 398),
+          child: SizedBox(
+            height: 62,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: radius,
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withAlpha(
+                        theme.brightness == Brightness.dark ? 70 : 18),
+                    blurRadius: 18,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
+              ),
+              child: floating,
+            ),
+          ),
+        ),
       ),
     );
   }
 }
 
-/// 桌面侧栏导航项：选中为 primaryContainer 胶囊。
+/// 桌面侧栏通用按钮容器（40 高、圆角 10、悬浮/按下反馈）。
+class _SidebarButtonShell extends StatelessWidget {
+  const _SidebarButtonShell({
+    required this.child,
+    required this.onTap,
+    required this.tooltip,
+    this.background,
+  });
+
+  final Widget child;
+  final VoidCallback onTap;
+  final String tooltip;
+  final Color? background;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: background ?? Colors.transparent,
+        borderRadius: BorderRadius.circular(10),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: SizedBox(
+            height: 40,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              child: child,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 桌面侧栏导航项：FlClash 风格（8% onSurface 选中底 + 3px 主色指示条 + 15pt 标签）。
 class _SidebarTile extends StatelessWidget {
   const _SidebarTile({
     required this.icon,
     required this.iconKey,
     required this.label,
     required this.selected,
+    required this.expanded,
     required this.onTap,
   });
 
@@ -549,54 +636,202 @@ class _SidebarTile extends StatelessWidget {
   final Key iconKey;
   final String label;
   final bool selected;
+  final bool expanded;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    return Material(
-      color: selected ? scheme.primaryContainer : Colors.transparent,
-      borderRadius: BorderRadius.circular(AppRadii.md),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          child: Row(
+
+    final Widget iconWidget = KeyedSubtree(
+      key: iconKey,
+      child: Icon(
+        icon,
+        size: 22,
+        color: selected ? scheme.onSurface : scheme.onSurfaceVariant,
+      ),
+    );
+
+    final content = expanded
+        ? Row(
             children: [
-              KeyedSubtree(
-                key: iconKey,
-                child: Icon(
-                  icon,
-                  size: 20,
-                  color: selected
-                      ? scheme.onPrimaryContainer
-                      : scheme.onSurfaceVariant,
-                ),
-              ),
+              const SizedBox(width: 14),
+              iconWidget,
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
                   label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodyMedium?.copyWith(
-                    fontSize: 14,
-                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                    color: selected ? scheme.onPrimaryContainer : scheme.onSurface,
+                    fontSize: 15,
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                    color: scheme.onSurface,
                   ),
                 ),
               ),
-              if (selected)
-                Container(
-                  width: 6,
-                  height: 6,
+            ],
+          )
+        : Center(child: iconWidget);
+
+    return Tooltip(
+      message: label,
+      child: Material(
+        color: selected ? scheme.onSurface.withAlpha(20) : Colors.transparent,
+        borderRadius: BorderRadius.circular(10),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: SizedBox(
+            height: 40,
+            child: Stack(
+              alignment: Alignment.centerLeft,
+              children: [
+                if (selected)
+                  Positioned(
+                    left: 0,
+                    top: 12,
+                    bottom: 12,
+                    child: Container(
+                      width: 3,
+                      decoration: BoxDecoration(
+                        color: scheme.primary,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
+                SizedBox(height: 40, child: content),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 移动端悬浮 Dock（对齐 FlClash NavigationDock：62 高、4 内边距、28 图标、10 标签）。
+class _MobileDock extends StatelessWidget {
+  const _MobileDock({
+    super.key,
+    required this.icons,
+    required this.labels,
+    required this.navKeys,
+    required this.selectedIndex,
+    required this.onSelected,
+  });
+
+  final List<IconData> icons;
+  final List<String> labels;
+  final List<GlobalKey> navKeys;
+  final int selectedIndex;
+  final ValueChanged<int> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final isDark = scheme.brightness == Brightness.dark;
+    final lensColor = isDark
+        ? AppSurfaces.inset(scheme)
+        : AppSurfaces.block(scheme);
+
+    return Padding(
+      padding: const EdgeInsets.all(4),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final itemWidth = constraints.maxWidth / icons.length;
+          return Stack(
+            children: [
+              AnimatedPositioned(
+                duration: const Duration(milliseconds: 260),
+                curve: Curves.easeOutCubic,
+                left: selectedIndex * itemWidth,
+                top: 0,
+                bottom: 0,
+                width: itemWidth,
+                child: DecoratedBox(
                   decoration: BoxDecoration(
-                    color: scheme.onPrimaryContainer.withAlpha(150),
-                    shape: BoxShape.circle,
+                    color: lensColor,
+                    borderRadius: BorderRadius.circular(AppRadii.pill),
+                    boxShadow: [
+                      BoxShadow(
+                        color: scheme.shadow.withAlpha(isDark ? 90 : 18),
+                        blurRadius: 6,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
                   ),
                 ),
+              ),
+              Row(
+                children: [
+                  for (var i = 0; i < icons.length; i++)
+                    Expanded(
+                      child: _MobileDockItem(
+                        icon: icons[i],
+                        label: labels[i],
+                        iconKey: navKeys[i],
+                        selected: i == selectedIndex,
+                        onTap: () => onSelected(i),
+                      ),
+                    ),
+                ],
+              ),
             ],
-          ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _MobileDockItem extends StatelessWidget {
+  const _MobileDockItem({
+    required this.icon,
+    required this.label,
+    required this.iconKey,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final GlobalKey iconKey;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final color = selected ? scheme.primary : scheme.onSurfaceVariant;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            KeyedSubtree(
+              key: iconKey,
+              child: Icon(icon, size: 26, color: color),
+            ),
+            const SizedBox(height: 1),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 10.5,
+                height: 1.15,
+                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                color: color,
+              ),
+            ),
+          ],
         ),
       ),
     );

@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/app_ui.dart';
 import '../../../core/utils/logger.dart';
 import '../../../core/utils/dialog_utils.dart';
@@ -77,7 +78,6 @@ class _CasePageState extends State<CasePage> {
     final theme = Theme.of(context);
     return AppPage(
       title: '卦例',
-      subtitle: '保存 · 回看 · AI 解卦',
       actions: [
         AppActionButton(
           icon: Icons.file_download_outlined,
@@ -116,7 +116,7 @@ class _CasePageState extends State<CasePage> {
                   builder: (ctx, constraints) {
                     final width = constraints.maxWidth;
                     final list = ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                       itemCount: cases.length,
                       separatorBuilder: (_, __) => const Divider(height: 4),
                       itemBuilder: (ctx, i) => _buildCaseCard(ctx, cases[i], theme),
@@ -147,9 +147,9 @@ class _CasePageState extends State<CasePage> {
     final t = Theme.of(context).colorScheme.onSurface;
     final ago = _timeAgo(c.createdAt);
     return Card(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadii.md)),
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadii.md),
         onTap: () => _showCaseDetail(context, c),
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -162,16 +162,16 @@ class _CasePageState extends State<CasePage> {
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
                       color: theme.colorScheme.primary.withAlpha(25),
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(AppRadii.badge),
                       border: Border.all(color: theme.colorScheme.primary.withAlpha(60)),
                     ),
                     child: Text(_displayGuaName(c.guaName),
-                        style: TextStyle(fontWeight: FontWeight.bold,
-                            fontSize: 13, color: theme.colorScheme.primary)),
+                        style: TextStyle(fontWeight: FontWeight.w600,
+                            fontSize: 15, color: theme.colorScheme.primary)),
                   ),
                   const SizedBox(width: 8),
                   Text(c.guaGong,
-                      style: TextStyle(fontSize: 11, color: t.withAlpha(180))),
+                      style: TextStyle(fontSize: 13, color: t.withAlpha(180))),
                   const Spacer(),
                   Icon(Icons.access_time, size: 12, color: t.withAlpha(120)),
                   const SizedBox(width: 4),
@@ -209,11 +209,11 @@ class _CasePageState extends State<CasePage> {
               ),
               const SizedBox(height: 10),
               Text(c.title,
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: t)),
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: t)),
               if (c.notes != null && c.notes!.isNotEmpty) ...[
                 const SizedBox(height: 4),
                 Text(c.notes!, maxLines: 2, overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12, color: t.withAlpha(160))),
+                    style: TextStyle(fontSize: 15, color: t.withAlpha(160))),
               ],
               const SizedBox(height: 8),
               // 标签数量无上限：用 Wrap 换行，避免在窄屏上 RenderFlex 溢出
@@ -243,7 +243,7 @@ class _CasePageState extends State<CasePage> {
           borderRadius: BorderRadius.circular(4),
         ),
         child: Text(label,
-            style: TextStyle(fontSize: 10, color: theme.colorScheme.onSurfaceVariant)),
+            style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant)),
       ),
     );
   }
@@ -658,7 +658,7 @@ class _CasePageState extends State<CasePage> {
       context: context,
       isScrollControlled: true,
       constraints: sheetConstraints,
-      backgroundColor: Theme.of(context).colorScheme.surface,
+      backgroundColor: AppSurfaces.dialog(Theme.of(context).colorScheme),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
@@ -1764,16 +1764,16 @@ class _CasePageState extends State<CasePage> {
     final top3 = topGua.take(3).toList();
 
     return Card(
-      margin: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+      margin: const EdgeInsets.fromLTRB(16, 8, 16, 4),
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(children: [
-              Icon(Icons.analytics_outlined, size: 18, color: theme.colorScheme.primary),
-              const SizedBox(width: 6),
-              Text('统计概要', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: theme.colorScheme.primary)),
+              Icon(Icons.analytics_outlined, size: 20, color: theme.colorScheme.primary),
+              const SizedBox(width: 8),
+              Text('统计概要', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 17, color: theme.colorScheme.onSurface)),
             ]),
             const SizedBox(height: 10),
             // 方法统计用 Wrap，避免多方法时横向溢出屏幕
@@ -1788,7 +1788,7 @@ class _CasePageState extends State<CasePage> {
             ),
             if (top3.isNotEmpty) ...[
               const SizedBox(height: 8),
-              Text('常见卦：', style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant)),
+              Text('常见卦：', style: TextStyle(fontSize: 13, color: theme.colorScheme.onSurfaceVariant)),
               const SizedBox(height: 4),
               Wrap(
                 spacing: 8,
@@ -1798,7 +1798,7 @@ class _CasePageState extends State<CasePage> {
                     color: theme.colorScheme.secondaryContainer.withAlpha(80),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: Text('${e.key} ×${e.value}', style: TextStyle(fontSize: 11, color: theme.colorScheme.onSecondaryContainer)),
+                  child: Text('${e.key} ×${e.value}', style: TextStyle(fontSize: 13, color: theme.colorScheme.onSecondaryContainer)),
                 )).toList(),
               ),
             ],
@@ -1812,10 +1812,10 @@ class _CasePageState extends State<CasePage> {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (icon != null) Icon(icon, size: 14, color: theme.colorScheme.primary),
-        if (label != null) Text(label, style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant)),
+        if (icon != null) Icon(icon, size: 16, color: theme.colorScheme.primary),
+        if (label != null) Text(label, style: TextStyle(fontSize: 13, color: theme.colorScheme.onSurfaceVariant)),
         const SizedBox(width: 2),
-        Text(text, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: theme.colorScheme.onSurface)),
+        Text(text, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: theme.colorScheme.onSurface)),
       ],
     );
   }
