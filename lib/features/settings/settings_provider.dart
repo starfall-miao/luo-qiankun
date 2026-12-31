@@ -250,77 +250,100 @@ class SettingsProvider extends ChangeNotifier {
   /// 实际使用的模型名：自定义优先
   String get effectiveAiModel => _aiCustomModel.isNotEmpty ? _aiCustomModel : _aiModel;
 
-  /// 初始化 — 从 SharedPreferences 加载
+  /// 初始化 — 从 SharedPreferences 加载（任何损坏偏好都不能让 App 卡在启动页）
   Future<void> init() async {
     if (_loaded) return;
-    _prefs = await SharedPreferences.getInstance();
-    _fontSize = _prefs!.getDouble('paipan_fontSize') ?? 16;
-    _riPoRule = RiPoAnDongRule.values[_prefs!.getInt('paipan_riPoRule') ?? 1];
-    _wanZiShi = _prefs!.getBool('paipan_wanZiShi') ?? true;
-    _chenMuTuYao = _prefs!.getBool('paipan_chenMuTuYao') ?? true;
-    // 加载自定义提供商
-    final rawProviders = _prefs!.getString('ai_custom_providers');
-    if (rawProviders != null && rawProviders.isNotEmpty) {
-      try {
-        final list = (jsonDecode(rawProviders) as List)
-            .map((e) => AiProviderPreset.fromJson(e as Map<String, dynamic>))
-            .toList();
-        _customProviders
-          ..clear()
-          ..addAll(list);
-      } catch (_) {
-        // 损坏的 JSON 忽略，不阻塞启动
+    try {
+      _prefs = await SharedPreferences.getInstance();
+      _fontSize = _prefs!.getDouble('paipan_fontSize') ?? 16;
+      final ruleIndex = _prefs!.getInt('paipan_riPoRule') ?? 1;
+      _riPoRule = (ruleIndex >= 0 && ruleIndex < RiPoAnDongRule.values.length)
+          ? RiPoAnDongRule.values[ruleIndex]
+          : RiPoAnDongRule.youQing;
+      _wanZiShi = _prefs!.getBool('paipan_wanZiShi') ?? true;
+      _chenMuTuYao = _prefs!.getBool('paipan_chenMuTuYao') ?? true;
+      // 加载自定义提供商
+      final rawProviders = _prefs!.getString('ai_custom_providers');
+      if (rawProviders != null && rawProviders.isNotEmpty) {
+        try {
+          final list = (jsonDecode(rawProviders) as List)
+              .map((e) => AiProviderPreset.fromJson(e as Map<String, dynamic>))
+              .toList();
+          _customProviders
+            ..clear()
+            ..addAll(list);
+        } catch (_) {
+          // 损坏的 JSON 忽略，不阻塞启动
+        }
       }
-    }
-    // 加载内置提供商的模型覆盖
-    final rawOverrides = _prefs!.getString('ai_model_overrides');
-    if (rawOverrides != null && rawOverrides.isNotEmpty) {
-      try {
-        final map = jsonDecode(rawOverrides) as Map<String, dynamic>;
-        _modelOverrides.clear();
-        map.forEach((k, v) {
-          if (v is List) {
-            _modelOverrides[k] = v.map((e) => e.toString()).toList();
+      // 加载内置提供商的模型覆盖
+      final rawOverrides = _prefs!.getString('ai_model_overrides');
+      if (rawOverrides != null && rawOverrides.isNotEmpty) {
+        try {
+          final map = jsonDecode(rawOverrides) as Map<String, dynamic>;
+          _modelOverrides.clear();
+          map.forEach((k, v) {
+            if (v is List) {
+              _modelOverrides[k] = v.map((e) => e.toString()).toList();
+            }
+          });
+        } catch (_) {}
+      }
+      _aiEndpoint = _prefs!.getString('ai_endpoint') ?? aiProviders.first.endpoint;
+      _aiApiKey = _prefs!.getString('ai_apiKey') ?? aiProviders.first.apiKey;
+      _aiModel = _prefs!.getString('ai_model') ?? aiProviders.first.model;
+      _aiCustomModel = _prefs!.getString('ai_custom_model') ?? '';
+      _aiSystemPrompt = _prefs!.getString('ai_system_prompt') ?? '';
+      _aiRetryOn429 = _prefs!.getBool('ai_retry_on_429') ?? true;
+      _aiPresetIndex = _prefs!.getInt('ai_preset_index') ?? 0;
+      if (_aiPresetIndex >= aiProviders.length) {
+        _aiPresetIndex = 0;
+      }
+      // 迁移：旧的 opencode 预设名 → 新 zen（deepseek-v4-flash-free 已失效）
+      if (_aiModel == 'deepseek-v4-flash-free') {
+        _aiPresetIndex = 0;
+        _aiEndpoint = aiPresets[0].endpoint;
+        _aiApiKey = aiPresets[0].apiKey;
+        _aiModel = aiPresets[0].model;
+        _aiCustomModel = '';
+        _prefs!.setInt('ai_preset_index', 0);
+        _prefs!.setString('ai_endpoint', _aiEndpoint);
+        _prefs!.setString('ai_apiKey', _aiApiKey);
+        _prefs!.setString('ai_model', _aiModel);
+        _prefs!.setString('ai_custom_model', '');
+      }
+      _aiEnabled = _prefs!.getBool('ai_enabled') ?? false;
+      final ds = _prefs!.getString('paipan_display');
+      if (ds != null && ds.isNotEmpty) {
+        try {
+          final map = <String, dynamic>{};
+          for (final pair in ds.split('&')) {
+            final idx = pair.indexOf('=');
+            if (idx <= 0) continue;
+            map[pair.substring(0, idx)] = pair.substring(idx + 1) == 'true';
           }
-        });
+          if (map.isNotEmpty) {
+            _display = DisplaySettings.fromMap(map);
+          }
+        } catch (_) {
+          // 显示设置格式损坏时回退默认
+        }
+      }
+      _onboardingDone = _prefs!.getBool('onboarding_done') ?? false;
+      // 兼容旧版本：旧数据没有 spotlight_done 时，已完成首次引导的用户
+      // 视为已看过实操引导，避免升级后桌面端再次弹出。
+      _spotlightDone =
+          _prefs!.getBool('spotlight_done') ?? _onboardingDone;
+    } catch (e, st) {
+      // 损坏偏好/平台异常时也要结束加载，使用默认值进入 App
+      debugPrint('SettingsProvider init 失败: $e\n$st');
+      try {
+        Logger.instance.error('SettingsProvider', '初始化偏好失败: $e');
       } catch (_) {}
+    } finally {
+      _loaded = true;
+      notifyListeners();
     }
-    _aiEndpoint = _prefs!.getString('ai_endpoint') ?? aiProviders.first.endpoint;
-    _aiApiKey = _prefs!.getString('ai_apiKey') ?? aiProviders.first.apiKey;
-    _aiModel = _prefs!.getString('ai_model') ?? aiProviders.first.model;
-    _aiCustomModel = _prefs!.getString('ai_custom_model') ?? '';
-    _aiSystemPrompt = _prefs!.getString('ai_system_prompt') ?? '';
-    _aiRetryOn429 = _prefs!.getBool('ai_retry_on_429') ?? true;
-    _aiPresetIndex = _prefs!.getInt('ai_preset_index') ?? 0;
-    // 迁移：旧的 opencode 预设名 → 新 zen（deepseek-v4-flash-free 已失效）
-    if (_aiModel == 'deepseek-v4-flash-free') {
-      _aiPresetIndex = 0;
-      _aiEndpoint = aiPresets[0].endpoint;
-      _aiApiKey = aiPresets[0].apiKey;
-      _aiModel = aiPresets[0].model;
-      _aiCustomModel = '';
-      _prefs!.setInt('ai_preset_index', 0);
-      _prefs!.setString('ai_endpoint', _aiEndpoint);
-      _prefs!.setString('ai_apiKey', _aiApiKey);
-      _prefs!.setString('ai_model', _aiModel);
-      _prefs!.setString('ai_custom_model', '');
-    }
-    _aiEnabled = _prefs!.getBool('ai_enabled') ?? false;
-    final ds = _prefs!.getString('paipan_display');
-    if (ds != null) {
-      _display = DisplaySettings.fromMap(
-          Map.fromEntries(ds.split('&').map((e) {
-            final p = e.split('=');
-            return MapEntry<String, dynamic>(p[0], p[1] == 'true');
-          })));
-    }
-    _onboardingDone = _prefs!.getBool('onboarding_done') ?? false;
-    // 兼容旧版本：旧数据没有 spotlight_done 时，已完成首次引导的用户
-    // 视为已看过实操引导，避免升级后桌面端再次弹出。
-    _spotlightDone =
-        _prefs!.getBool('spotlight_done') ?? _onboardingDone;
-    _loaded = true;
-    notifyListeners();
   }
 
   Future<void> _save() async {

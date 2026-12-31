@@ -26,6 +26,7 @@ import '../../paipan/engines/daliuren_engine.dart';
 import '../../paipan/engines/xiaoliuren_engine.dart';
 import '../../../shared/widgets/liuren_screenshot_templates.dart';
 import '../../paipan/models/paipan_result.dart';
+import '../../paipan/models/yao_model.dart';
 import '../../paipan/views/gua_widget.dart';
 import '../../paipan/utils/result_text.dart';
 import '../../paipan/widgets/meihua_widgets.dart';
@@ -100,39 +101,56 @@ class _CasePageState extends State<CasePage> {
           if (provider.isLoading) {
             return const Center(child: CircularProgressIndicator());
           }
-          final cases = provider.cases;
-          if (cases.isEmpty) {
+          final allCases = provider.allCases;
+          if (allCases.isEmpty) {
             return const AppEmptyState(
               icon: Icons.bookmark_border_rounded,
               title: '暂无卦例',
               message: '排盘后可将结果保存为卦例',
             );
           }
+          final cases = provider.cases;
           return Column(
             children: [
-              _buildStatsCard(provider.allCases, theme),
+              _buildStatsCard(allCases, theme),
               Expanded(
-                child: LayoutBuilder(
-                  builder: (ctx, constraints) {
-                    final width = constraints.maxWidth;
-                    final list = ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                      itemCount: cases.length,
-                      separatorBuilder: (_, __) => const Divider(height: 4),
-                      itemBuilder: (ctx, i) => _buildCaseCard(ctx, cases[i], theme),
-                    );
-                    // 桌面宽屏：列表限宽居中，避免卡片拉得过宽
-                    if (width > 1100) {
-                      return Center(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 900),
-                          child: list,
+                child: cases.isEmpty
+                    ? AppEmptyState(
+                        icon: Icons.search_off_rounded,
+                        title: '没有匹配的卦例',
+                        message: provider.searchQuery.isEmpty
+                            ? '请调整搜索关键词'
+                            : '当前搜索：${provider.searchQuery}',
+                        action: OutlinedButton.icon(
+                          onPressed: () => provider.setSearchQuery(''),
+                          icon: const Icon(Icons.clear_rounded, size: 18),
+                          label: const Text('清除搜索'),
                         ),
-                      );
-                    }
-                    return list;
-                  },
-                ),
+                      )
+                    : LayoutBuilder(
+                        builder: (ctx, constraints) {
+                          final width = constraints.maxWidth;
+                          final list = ListView.separated(
+                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                            itemCount: cases.length,
+                            separatorBuilder: (_, __) =>
+                                const Divider(height: 4),
+                            itemBuilder: (ctx, i) =>
+                                _buildCaseCard(ctx, cases[i], theme),
+                          );
+                          // 桌面宽屏：列表限宽居中，避免卡片拉得过宽
+                          if (width > 1100) {
+                            return Center(
+                              child: ConstrainedBox(
+                                constraints:
+                                    const BoxConstraints(maxWidth: 900),
+                                child: list,
+                              ),
+                            );
+                          }
+                          return list;
+                        },
+                      ),
               ),
             ],
           );
@@ -660,7 +678,7 @@ class _CasePageState extends State<CasePage> {
       constraints: sheetConstraints,
       backgroundColor: AppSurfaces.dialog(Theme.of(context).colorScheme),
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       builder: (ctx) => StatefulBuilder(
         builder: (_, setSheetState) => Padding(
@@ -883,7 +901,8 @@ class _CasePageState extends State<CasePage> {
                     ],
                   ),
                 ),
-              ] else if (customTyped.da != null) ...[
+              ] else if (customTyped.da != null &&
+                  isDaLiuRenResultComplete(customTyped.da!)) ...[
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.all(14),
@@ -963,7 +982,10 @@ class _CasePageState extends State<CasePage> {
                 ],
                 // 体用是梅花易数术语（六爻无体用），仅梅花卦例展示；
                 // 与排盘页共用同一套标注/体用组件
-                if (c.caseType == CaseType.meihua &&
+                if ((c.caseType == CaseType.meihua ||
+                        result.method == 'meihua' ||
+                        result.benGua.yaos.every(
+                            (y) => y.liuQin == LiuQin.none)) &&
                     result.benGua.yaos.length >= 6) ...[
                   const SizedBox(height: 16),
                   MeihuaAnnotationView(result: result),
@@ -1021,7 +1043,8 @@ class _CasePageState extends State<CasePage> {
                                     '农历${customTyped.xiao!.month}月${customTyped.xiao!.day}日',
                                 result: customTyped.xiao!,
                               )
-                        : (customTyped.da != null)
+                        : (customTyped.da != null &&
+                                isDaLiuRenResultComplete(customTyped.da!))
                             ? DaLiuRenScreenshotTemplate(
                                 timeText: c.createdAt.toString().substring(0, 16),
                                 result: customTyped.da!,
@@ -1655,7 +1678,7 @@ class _CasePageState extends State<CasePage> {
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       builder: (ctx) {
         return StatefulBuilder(builder: (ctx, setSheetState) {
@@ -2173,6 +2196,25 @@ class _AiChatSectionState extends State<_AiChatSection> {
     );
   }
 
+  /// 旧版八字卦例 caseType 可能落成 liuyao：按 paipanData 形态识别
+  bool _isBaziCase() {
+    final c = widget.caseModel;
+    if (c.caseType == CaseType.bazi) return true;
+    if (c.caseType != CaseType.liuyao && c.caseType != CaseType.meihua) {
+      return false;
+    }
+    try {
+      PaipanResult.fromJson(jsonDecode(c.paipanData) as Map<String, dynamic>);
+      return false;
+    } catch (_) {}
+    try {
+      BaziResult.fromJson(jsonDecode(c.paipanData) as Map<String, dynamic>);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// 按术数类型选择默认系统提示词
   String _defaultSystemPrompt() {
     switch (widget.caseModel.caseType) {
@@ -2184,7 +2226,9 @@ class _AiChatSectionState extends State<_AiChatSection> {
         return kDefaultDaLiuRenSystemPrompt;
       case CaseType.liuyao:
       case CaseType.meihua:
-        return kDefaultLiuyaoSystemPrompt;
+        return _isBaziCase()
+            ? kDefaultBaziSystemPrompt
+            : kDefaultLiuyaoSystemPrompt;
     }
   }
 
@@ -2202,7 +2246,9 @@ class _AiChatSectionState extends State<_AiChatSection> {
         return '你是大六壬（三式之一）解卦专家，下面是对同一课式的连续讨论。$tail';
       case CaseType.liuyao:
       case CaseType.meihua:
-        return '你是六爻/梅花解卦专家，下面是对同一卦象的连续讨论。$tail';
+        return _isBaziCase()
+            ? '你是八字命理专家，下面是对同一命盘的连续讨论。$tail'
+            : '你是六爻/梅花解卦专家，下面是对同一卦象的连续讨论。$tail';
     }
   }
 
@@ -2221,6 +2267,7 @@ class _AiChatSectionState extends State<_AiChatSection> {
             .buildJieGuaPrompt(r != null ? buildDaLiuRenInfoText(r) : _fallbackCaseInfo(c));
       case CaseType.liuyao:
       case CaseType.meihua:
+        if (_isBaziCase()) return _buildBaziPrompt();
         PaipanResult? r;
         try {
           r = PaipanResult.fromJson(

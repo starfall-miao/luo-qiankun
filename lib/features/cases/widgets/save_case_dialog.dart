@@ -136,16 +136,21 @@ Future<void> showSaveCaseDialog({
             try {
               final provider = context.read<CaseProvider>();
               final model = createCase(input);
-              // addCase 会同步更新内存列表并自行处理数据库写入失败；
-              // 不等待数据库 I/O，立即关闭弹窗，避免宿主页面销毁后仍持有旧 context。
-              provider.addCase(model);
+              // addCase 先同步写入内存列表，再异步落库；不阻塞弹窗，
+              // 但成功提示延迟到写库结果返回，失败时明确告知用户。
+              final saveFuture = provider.addCase(model);
               Logger.instance.info('保存卦例: ${model.title}');
               if (ctx.mounted) Navigator.pop(ctx);
-              _showSnack(
-                context,
-                '已保存到卦例库，可到卦例页查看详情和 AI 解卦',
-                seconds: 3,
-              );
+              saveFuture.then((persisted) {
+                if (!context.mounted) return;
+                _showSnack(
+                  context,
+                  persisted
+                      ? '已保存到卦例库，可到卦例页查看详情和 AI 解卦'
+                      : '写入本地数据库失败：本次会话仍可在卦例页看到，重启后可能丢失',
+                  seconds: persisted ? 3 : 5,
+                );
+              });
             } catch (e, st) {
               Logger.instance.error('保存卦例失败', '$e\n$st');
               _showSnack(context, '保存卦例失败: $e');

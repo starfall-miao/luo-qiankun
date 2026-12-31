@@ -12,18 +12,12 @@ class CompassPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context).colorScheme.onSurface;
-    final bg = Theme.of(context).colorScheme.surface;
+    final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('罗盘 · 二十四山',
-            style: TextStyle(color: t)),
-        backgroundColor: bg,
-        iconTheme: IconThemeData(color: t),
-        elevation: 0,
+        title: const Text('罗盘 · 二十四山'),
       ),
-      backgroundColor: bg,
       body: SafeArea(
         child: LayoutBuilder(
           builder: (ctx, constraints) {
@@ -52,8 +46,10 @@ class CompassPage extends StatelessWidget {
                     '手机平放时盘面随方位自动旋转；也可点击方位查看详细信息',
                     style: TextStyle(
                       fontSize: 13,
-                      color: t.withAlpha(150),
+                      height: 1.4,
+                      color: scheme.onSurfaceVariant,
                     ),
+                    textAlign: TextAlign.center,
                   ),
                 ],
               ),

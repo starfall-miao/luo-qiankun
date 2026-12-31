@@ -26,7 +26,17 @@ class ThemeProvider extends ChangeNotifier {
   bool _sidebarExpanded = true;
 
   ThemeMode get themeMode => _themeMode;
-  bool get isDarkMode => _themeMode == ThemeMode.dark;
+  /// 当前实际生效的明暗（跟随系统时按平台亮度计算）
+  bool get isDarkMode {
+    if (_themeMode == ThemeMode.dark) return true;
+    if (_themeMode == ThemeMode.light) return false;
+    try {
+      return WidgetsBinding.instance.platformDispatcher.platformBrightness ==
+          Brightness.dark;
+    } catch (_) {
+      return false;
+    }
+  }
   ColorSchemeType get colorSchemeType => _colorScheme;
   bool get acrylicEffect => _useAcrylic;
   double get acrylicOpacity => _acrylicOpacity;
@@ -117,7 +127,8 @@ class ThemeProvider extends ChangeNotifier {
   }
 
   Future<void> toggleTheme() async {
-    final next = _themeMode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark;
+    // 跟随系统且系统为深色时，第一次点击也应切到浅色，而不是重复设为深色
+    final next = isDarkMode ? ThemeMode.light : ThemeMode.dark;
     await setThemeMode(next);
   }
 

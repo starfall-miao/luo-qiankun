@@ -7,7 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:tyme/tyme.dart' as tyme;
 
-import '../../../core/theme/theme_provider.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/app_ui.dart';
 import '../models/calendar_models.dart';
 import '../providers/calendar_provider.dart';
@@ -22,10 +22,6 @@ class CalendarPage extends StatefulWidget {
 class _CalendarPageState extends State<CalendarPage> {
   @override
   Widget build(BuildContext context) {
-    final tp = context.watch<ThemeProvider>();
-    final isDark = tp.themeMode == ThemeMode.dark ||
-        (tp.themeMode == ThemeMode.system &&
-            MediaQuery.platformBrightnessOf(context) == Brightness.dark);
     final p = Theme.of(context).colorScheme.primary;
     final t = Theme.of(context).colorScheme.onSurface;
 
@@ -47,12 +43,12 @@ class _CalendarPageState extends State<CalendarPage> {
                 final isWide = constraints.maxWidth >= 600;
                 return Column(
                   children: [
-                    _buildMonthNav(ctx, cal, p, t, isDark),
-                    _buildWeekdayHeader(p, t, isDark),
+                    _buildMonthNav(ctx, cal, p, t),
+                    _buildWeekdayHeader(t),
                     Expanded(
                       child: isWide
-                          ? _buildWideLayout(ctx, cal, p, t, isDark)
-                          : _buildNarrowLayout(ctx, cal, p, t, isDark),
+                          ? _buildWideLayout(ctx, cal, p, t)
+                          : _buildNarrowLayout(ctx, cal, p, t),
                     ),
                   ],
                 );
@@ -66,13 +62,13 @@ class _CalendarPageState extends State<CalendarPage> {
 
   /// 窄屏：网格在上，详情在下
   Widget _buildNarrowLayout(
-      BuildContext ctx, CalendarProvider cal, Color p, Color t, bool isDark) {
+      BuildContext ctx, CalendarProvider cal, Color p, Color t) {
     return SingleChildScrollView(
       child: Column(
         children: [
-          _buildMonthGrid(cal, p, t, isDark),
+          _buildMonthGrid(cal, p, t),
           if (cal.selectedDay != null)
-            _DayDetailPanel(day: cal.selectedDay!, p: p, t: t, isDark: isDark),
+            _DayDetailPanel(day: cal.selectedDay!, p: p, t: t),
           const SizedBox(height: 16),
         ],
       ),
@@ -81,14 +77,14 @@ class _CalendarPageState extends State<CalendarPage> {
 
   /// 宽屏：网格在左，详情在右，详情可滚动
   Widget _buildWideLayout(
-      BuildContext ctx, CalendarProvider cal, Color p, Color t, bool isDark) {
+      BuildContext ctx, CalendarProvider cal, Color p, Color t) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
           flex: 3,
           child: SingleChildScrollView(
-            child: _buildMonthGrid(cal, p, t, isDark),
+            child: _buildMonthGrid(cal, p, t),
           ),
         ),
         const VerticalDivider(width: 1),
@@ -101,7 +97,6 @@ class _CalendarPageState extends State<CalendarPage> {
                     day: cal.selectedDay!,
                     p: p,
                     t: t,
-                    isDark: isDark,
                   ),
                 )
               : Center(child: Text('选择日期', style: TextStyle(color: t.withAlpha(120)))),
@@ -112,61 +107,74 @@ class _CalendarPageState extends State<CalendarPage> {
 
   /// 月份导航条
   Widget _buildMonthNav(
-      BuildContext ctx, CalendarProvider cal, Color p, Color t, bool isDark) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: p.withAlpha(40))),
-      ),
+      BuildContext ctx, CalendarProvider cal, Color p, Color t) {
+    final scheme = Theme.of(ctx).colorScheme;
+    Widget arrow(IconData icon, String tip, VoidCallback onTap) {
+      return IconButton(
+        onPressed: onTap,
+        tooltip: tip,
+        icon: Icon(icon, size: 22),
+        style: IconButton.styleFrom(
+          backgroundColor: AppSurfaces.card(scheme),
+          foregroundColor: scheme.onSurfaceVariant,
+          minimumSize: const Size(40, 40),
+          shape: const CircleBorder(),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          IconButton(
-            icon: const Icon(Icons.chevron_left),
-            onPressed: () => cal.goToPrevMonth(),
-            tooltip: '上月',
-          ),
-          GestureDetector(
-            onTap: () => _showYearMonthPicker(ctx, cal),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-              decoration: BoxDecoration(
-                color: p.withAlpha(15),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: p.withAlpha(40)),
-              ),
-              child: Text(
-                '${cal.year}年 ${cal.month}月',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: t,
+          arrow(Icons.chevron_left_rounded, '上月', cal.goToPrevMonth),
+          Expanded(
+            child: Center(
+              child: Material(
+                color: AppSurfaces.card(scheme),
+                shape: const StadiumBorder(),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: () => _showYearMonthPicker(ctx, cal),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          '${cal.year}年 ${cal.month}月',
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w600,
+                            color: t,
+                          ),
+                        ),
+                        const SizedBox(width: 2),
+                        Icon(Icons.arrow_drop_down_rounded, size: 22, color: p),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),
           ),
-          IconButton(
-            icon: const Icon(Icons.chevron_right),
-            onPressed: () => cal.goToNextMonth(),
-            tooltip: '下月',
-          ),
+          arrow(Icons.chevron_right_rounded, '下月', cal.goToNextMonth),
         ],
       ),
     );
   }
 
   /// 星期表头
-  Widget _buildWeekdayHeader(Color p, Color t, bool isDark) {
+  Widget _buildWeekdayHeader(Color t) {
+    final scheme = Theme.of(context).colorScheme;
     const weekdays = ['一', '二', '三', '四', '五', '六', '日'];
     return Container(
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHigh,
-        border: Border(
-          bottom: BorderSide(color: p.withAlpha(60)),
-          top: BorderSide(color: p.withAlpha(40)),
-        ),
-      ),
+      margin: const EdgeInsets.fromLTRB(16, 2, 16, 6),
       padding: const EdgeInsets.symmetric(vertical: 10),
+      decoration: BoxDecoration(
+        color: AppSurfaces.card(scheme),
+        borderRadius: BorderRadius.circular(AppRadii.md),
+      ),
       child: Row(
         children: weekdays.asMap().entries.map((e) {
           final i = e.key;
@@ -177,11 +185,9 @@ class _CalendarPageState extends State<CalendarPage> {
               child: Text(
                 name,
                 style: TextStyle(
-                  fontSize: 14,
+                  fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: isWeekend
-                      ? Colors.red.withAlpha(200)
-                      : t.withAlpha(200),
+                  color: isWeekend ? Colors.red.withAlpha(220) : t.withAlpha(190),
                 ),
               ),
             ),
@@ -192,8 +198,7 @@ class _CalendarPageState extends State<CalendarPage> {
   }
 
   /// 月视图网格
-  Widget _buildMonthGrid(
-      CalendarProvider cal, Color p, Color t, bool isDark) {
+  Widget _buildMonthGrid(CalendarProvider cal, Color p, Color t) {
     final days = cal.days;
     final firstW = cal.firstWeekday;
 
@@ -217,12 +222,12 @@ class _CalendarPageState extends State<CalendarPage> {
 
     return GridView.count(
       crossAxisCount: 7,
-      childAspectRatio: 1.0,
+      childAspectRatio: 0.8,
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(4),
-      mainAxisSpacing: 2,
-      crossAxisSpacing: 2,
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+      mainAxisSpacing: 4,
+      crossAxisSpacing: 4,
       children: cells,
     );
   }
@@ -314,18 +319,22 @@ class _DayCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final isWeekend = day.weekday >= 5;
     final isToday = day.isToday;
-    final useWhiteText = isSelected || isToday;
 
-    Color dateColor = textColor;
-    if (useWhiteText) {
-      dateColor = Colors.white;
-    } else if (isWeekend) {
-      dateColor = Colors.red.withAlpha(220);
-    } else if (day.lunarDate.day == 1) {
-      dateColor = primary;
-    }
+    final Color dateColor = isSelected
+        ? scheme.onPrimary
+        : isToday
+            ? scheme.primary
+            : isWeekend
+                ? Colors.red.withAlpha(220)
+                : (day.lunarDate.day == 1 ? primary : textColor);
+    final Color subColor = isSelected
+        ? scheme.onPrimary.withAlpha(220)
+        : isToday
+            ? scheme.primary.withAlpha(210)
+            : textColor.withAlpha(140);
 
     return GestureDetector(
       onTap: onTap,
@@ -333,63 +342,61 @@ class _DayCell extends StatelessWidget {
         margin: const EdgeInsets.all(1),
         decoration: BoxDecoration(
           color: isSelected
-              ? primary
-              : (isToday ? primary.withAlpha(200) : null),
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: isSelected
-                ? primary
-                : (isToday ? primary.withAlpha(120) : Colors.transparent),
-            width: isSelected ? 2 : (isToday ? 1.5 : 0),
-          ),
+              ? scheme.primary
+              : (isToday ? scheme.primaryContainer : null),
+          borderRadius: BorderRadius.circular(AppRadii.sm),
+          border: isToday && !isSelected
+              ? Border.all(color: scheme.primary, width: 1.5)
+              : null,
         ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              '${day.gregorianDate.day}',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight:
-                    isToday || isSelected ? FontWeight.bold : FontWeight.w500,
-                color: dateColor,
-              ),
-            ),
-            const SizedBox(height: 1),
-            Text(
-              day.lunarDate.dayChinese,
-              style: TextStyle(
-                fontSize: 9,
-                color: useWhiteText
-                    ? Colors.white.withAlpha(230)
-                    : textColor.withAlpha(130),
-              ),
-              overflow: TextOverflow.ellipsis,
-              maxLines: 1,
-            ),
-            // ── 日干支小字 ──
-            Text(
-              day.dayGanZhi,
-              style: TextStyle(
-                fontSize: 8,
-                color: useWhiteText
-                    ? Colors.white.withAlpha(200)
-                    : textColor.withAlpha(100),
-              ),
-            ),
-            if (day.solarTerm != null)
-              Text(
-                day.solarTerm!,
-                style: TextStyle(
-                  fontSize: 7,
-                  color: useWhiteText
-                      ? Colors.white.withAlpha(220)
-                      : Colors.orange.withAlpha(200),
-                  fontWeight: FontWeight.w600,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  '${day.gregorianDate.day}',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight:
+                        (isToday || isSelected) ? FontWeight.w700 : FontWeight.w500,
+                    color: dateColor,
+                  ),
                 ),
-                maxLines: 1,
-              ),
-          ],
+                const SizedBox(height: 1),
+                Text(
+                  day.lunarDate.dayChinese,
+                  style: TextStyle(fontSize: 10, color: subColor),
+                  overflow: TextOverflow.ellipsis,
+                  maxLines: 1,
+                ),
+                Text(
+                  day.dayGanZhi,
+                  style: TextStyle(
+                    fontSize: 9,
+                    color: isSelected
+                        ? subColor
+                        : textColor.withAlpha(105),
+                  ),
+                ),
+                if (day.solarTerm != null)
+                  Text(
+                    day.solarTerm!,
+                    style: TextStyle(
+                      fontSize: 8.5,
+                      color: isSelected
+                          ? scheme.onPrimary
+                          : Colors.orange.shade700,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    maxLines: 1,
+                  ),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -404,38 +411,38 @@ class _DayDetailPanel extends StatelessWidget {
   final CalendarDayInfo day;
   final Color p;
   final Color t;
-  final bool isDark;
 
   const _DayDetailPanel({
     required this.day,
     required this.p,
     required this.t,
-    required this.isDark,
   });
 
   /// 详情卡片容器
-  Widget _card(String title, Widget child) {
+  Widget _card(BuildContext context, String title, Widget child) {
+    final scheme = Theme.of(context).colorScheme;
     return Container(
-      margin: const EdgeInsets.only(bottom: 8),
+      margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF333333) : const Color(0xFFFDF8F3),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: p.withAlpha(40)),
+        color: AppSurfaces.card(scheme),
+        borderRadius: BorderRadius.circular(AppRadii.md),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
-            child: Text(title,
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: p,
-                )),
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+            child: Text(
+              title,
+              style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w600,
+                color: scheme.onSurfaceVariant.withAlpha(204),
+              ),
+            ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
             child: child,
           ),
         ],
@@ -457,33 +464,30 @@ class _DayDetailPanel extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // === 日期头 ===
-        _buildHeader(solarDay, lunarDay),
-        const SizedBox(height: 8),
+        _buildHeader(context, solarDay, lunarDay),
+        const SizedBox(height: 12),
         // === 干支 ===
-        _card('干支', _buildGanZhi()),
+        _card(context, '干支', _buildGanZhi(context)),
         // === 宜/忌 ===
-        _buildYiJi(lunarDay),
+        _buildYiJi(context, lunarDay),
         // === 黄历条目 ===
-        _buildHuangLi(lunarDay),
+        _buildHuangLi(context, lunarDay),
         // === 吉时 ===
-        _buildJiShi(lunarDay),
+        _buildJiShi(context, lunarDay),
         const SizedBox(height: 16),
       ],
     );
   }
 
-  Widget _buildHeader(tyme.SolarDay solarDay, tyme.LunarDay lunarDay) {
+  Widget _buildHeader(BuildContext context, tyme.SolarDay solarDay,
+      tyme.LunarDay lunarDay) {
+    final scheme = Theme.of(context).colorScheme;
     final weekName = CalendarDayInfo.weekdayNames[day.weekday];
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF333333) : const Color(0xFFFDF8F3),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: p.withAlpha(50)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withAlpha(8), blurRadius: 4, offset: const Offset(0, 2)),
-        ],
+        color: AppSurfaces.card(scheme),
+        borderRadius: BorderRadius.circular(AppRadii.lg),
       ),
       child: Row(
         children: [
@@ -492,11 +496,12 @@ class _DayDetailPanel extends StatelessWidget {
             children: [
               Text(
                 '${day.gregorianDate.day}',
-                style: TextStyle(fontSize: 42, fontWeight: FontWeight.bold, color: t),
+                style: TextStyle(
+                    fontSize: 42, fontWeight: FontWeight.w700, color: t),
               ),
               Text(
                 '${day.gregorianDate.month}月',
-                style: TextStyle(fontSize: 13, color: t.withAlpha(150)),
+                style: TextStyle(fontSize: 15, color: t.withAlpha(160)),
               ),
             ],
           ),
@@ -508,34 +513,37 @@ class _DayDetailPanel extends StatelessWidget {
                 // 农历 + 星期
                 Text(
                   '${day.lunarDate.monthChinese}${day.lunarDate.dayChinese} 周$weekName',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: t),
+                  style: TextStyle(
+                      fontSize: 17, fontWeight: FontWeight.w600, color: t),
                 ),
                 const SizedBox(height: 4),
                 // 干支 + 生肖
                 Text(
                   '${day.yearGanZhi}年 ${day.monthGanZhi}月 ${day.dayGanZhi}日  ·  ${day.zodiac}年',
-                  style: TextStyle(fontSize: 14, color: t.withAlpha(200)),
+                  style: TextStyle(fontSize: 15, color: t.withAlpha(200)),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 8),
                 // 节气 + 第几天
                 Row(
                   children: [
                     if (day.solarTerm != null)
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(
                           color: Colors.orange.withAlpha(30),
-                          borderRadius: BorderRadius.circular(4),
+                          borderRadius: BorderRadius.circular(AppRadii.badge),
                         ),
                         child: Text(day.solarTerm!,
                             style: TextStyle(
-                                fontSize: 12,
+                                fontSize: 13,
                                 color: Colors.orange.shade700,
                                 fontWeight: FontWeight.w600)),
                       ),
                     const SizedBox(width: 8),
                     Text('第${day.dayOfYear}天',
-                        style: TextStyle(fontSize: 12, color: t.withAlpha(130))),
+                        style:
+                            TextStyle(fontSize: 13, color: t.withAlpha(150))),
                   ],
                 ),
               ],
@@ -546,53 +554,62 @@ class _DayDetailPanel extends StatelessWidget {
     );
   }
 
-  Widget _buildGanZhi() {
+  Widget _buildGanZhi(BuildContext context) {
     return Row(
       children: [
-        _pillar('年柱', day.yearGanZhi, day.zodiac),
+        _pillar(context, '年柱', day.yearGanZhi, day.zodiac),
         const SizedBox(width: 8),
-        _pillar('月柱', day.monthGanZhi, null),
+        _pillar(context, '月柱', day.monthGanZhi, null),
         const SizedBox(width: 8),
-        _pillar('日柱', day.dayGanZhi, null),
+        _pillar(context, '日柱', day.dayGanZhi, null),
       ],
     );
   }
 
-  Widget _pillar(String label, String value, String? sub) {
+  Widget _pillar(
+      BuildContext context, String label, String value, String? sub) {
+    final scheme = Theme.of(context).colorScheme;
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 8),
+        padding: const EdgeInsets.symmetric(vertical: 10),
         decoration: BoxDecoration(
-          color: p.withAlpha(12),
-          borderRadius: BorderRadius.circular(6),
+          color: AppSurfaces.block(scheme),
+          borderRadius: BorderRadius.circular(AppRadii.sm),
         ),
         child: Column(
           children: [
             Text(label,
-                style: TextStyle(fontSize: 11, color: p, fontWeight: FontWeight.w600)),
+                style: TextStyle(
+                    fontSize: 13,
+                    color: scheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w600)),
             const SizedBox(height: 2),
             Text(value,
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: t)),
+                style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w600,
+                    color: scheme.onSurface)),
             if (sub != null)
               Text(sub,
-                  style: TextStyle(fontSize: 12, color: t.withAlpha(150))),
+                  style: TextStyle(
+                      fontSize: 13, color: scheme.onSurfaceVariant)),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildYiJi(tyme.LunarDay lunarDay) {
+  Widget _buildYiJi(BuildContext context, tyme.LunarDay lunarDay) {
     final recommends = lunarDay.getRecommends();
     final avoids = lunarDay.getAvoids();
+    final scheme = Theme.of(context).colorScheme;
     return Container(
-      margin: const EdgeInsets.only(bottom: 8),
+      margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF333333) : const Color(0xFFFDF8F3),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: p.withAlpha(40)),
+        color: AppSurfaces.card(scheme),
+        borderRadius: BorderRadius.circular(AppRadii.md),
       ),
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -601,16 +618,17 @@ class _DayDetailPanel extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
                   color: Colors.red.withAlpha(30),
-                  borderRadius: BorderRadius.circular(4),
+                  borderRadius: BorderRadius.circular(AppRadii.badge),
                 ),
                 child: const Text('宜',
                     style: TextStyle(
                         color: Colors.red,
-                        fontSize: 13,
-                        fontWeight: FontWeight.bold)),
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600)),
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -620,7 +638,7 @@ class _DayDetailPanel extends StatelessWidget {
                   children: [
                     if (recommends.isEmpty)
                       Text('诸事不宜',
-                          style: TextStyle(fontSize: 13, color: t.withAlpha(150)))
+                          style: TextStyle(fontSize: 15, color: t.withAlpha(170)))
                     else
                       ...recommends.take(12).map((r) => _tag(r.getName(), Colors.red.shade700)),
                   ],
@@ -634,16 +652,17 @@ class _DayDetailPanel extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: Colors.grey.withAlpha(40),
-                  borderRadius: BorderRadius.circular(4),
+                  color: scheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(AppRadii.badge),
                 ),
-                child: const Text('忌',
+                child: Text('忌',
                     style: TextStyle(
-                        color: Colors.grey,
-                        fontSize: 13,
-                        fontWeight: FontWeight.bold)),
+                        color: scheme.onSurfaceVariant,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600)),
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -662,17 +681,17 @@ class _DayDetailPanel extends StatelessWidget {
 
   Widget _tag(String text, Color color) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: color.withAlpha(20),
-        borderRadius: BorderRadius.circular(3),
+        color: color.withAlpha(22),
+        borderRadius: BorderRadius.circular(AppRadii.badge),
       ),
       child: Text(text,
-          style: TextStyle(fontSize: 12, color: color)),
+          style: TextStyle(fontSize: 13, color: color)),
     );
   }
 
-  Widget _buildHuangLi(tyme.LunarDay lunarDay) {
+  Widget _buildHuangLi(BuildContext context, tyme.LunarDay lunarDay) {
     final duty = lunarDay.getDuty().getName(); // 建除十二值神
     final sixStar = lunarDay.getSixStar().getName(); // 六曜
     final star28 = lunarDay.getTwentyEightStar().getName(); // 二十八宿
@@ -689,7 +708,7 @@ class _DayDetailPanel extends StatelessWidget {
     // 神煞
     final gods = lunarDay.getGods();
 
-    return _card('黄历', Column(
+    return _card(context, '黄历', Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _infoRow('值神', duty, p, t),
@@ -705,7 +724,7 @@ class _DayDetailPanel extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text('吉神宜趋',
-                    style: TextStyle(fontSize: 12, color: p, fontWeight: FontWeight.w600)),
+                    style: TextStyle(fontSize: 13, color: p, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 2),
                 Wrap(
                   spacing: 4,
@@ -719,7 +738,7 @@ class _DayDetailPanel extends StatelessWidget {
                 if (gods.any((g) => g.getLuck().getIndex() != 0)) ...[
                   const SizedBox(height: 4),
                   Text('凶煞宜忌',
-                      style: TextStyle(fontSize: 12, color: Colors.red.shade700, fontWeight: FontWeight.w600)),
+                      style: TextStyle(fontSize: 13, color: Colors.red.shade700, fontWeight: FontWeight.w600)),
                   const SizedBox(height: 2),
                   Wrap(
                     spacing: 4,
@@ -745,23 +764,23 @@ class _DayDetailPanel extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: 64,
+            width: 74,
             child: Text(label,
                 style: TextStyle(
-                    fontSize: 12, color: p, fontWeight: FontWeight.w500)),
+                    fontSize: 13, color: p, fontWeight: FontWeight.w500)),
           ),
           Expanded(
             child: Text(value,
-                style: TextStyle(fontSize: 13, color: t)),
+                style: TextStyle(fontSize: 15, color: t)),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildJiShi(tyme.LunarDay lunarDay) {
+  Widget _buildJiShi(BuildContext context, tyme.LunarDay lunarDay) {
     final hours = lunarDay.getHours();
-    return _card('吉时', Column(
+    return _card(context, '吉时', Column(
       children: [
         // 两列网格：每列6行
         ...List.generate(6, (row) {
@@ -791,30 +810,31 @@ class _DayDetailPanel extends StatelessWidget {
     final isBad = avoids.isNotEmpty && !isGood;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
         color: isGood
-            ? Colors.green.withAlpha(15)
-            : (isBad ? Colors.red.withAlpha(10) : Colors.grey.withAlpha(10)),
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(
-          color: isGood
-              ? Colors.green.withAlpha(40)
-              : (isBad ? Colors.red.withAlpha(30) : Colors.grey.withAlpha(20)),
-        ),
+            ? Colors.green.withAlpha(16)
+            : (isBad ? Colors.red.withAlpha(12) : t.withAlpha(8)),
+        borderRadius: BorderRadius.circular(AppRadii.sm),
       ),
       child: Row(
         children: [
           Text(sc.getName(),
               style: TextStyle(
-                  fontSize: 14,
+                  fontSize: 15,
                   fontWeight: FontWeight.w600,
-                  color: isGood ? Colors.green.shade700 : (isBad ? Colors.red.shade700 : t.withAlpha(150)))),
+                  color: isGood
+                      ? Colors.green.shade700
+                      : (isBad ? Colors.red.shade700 : t.withAlpha(160)))),
           const SizedBox(width: 6),
           Expanded(
             child: Text(
               isGood ? '吉·宜' : (isBad ? '凶·忌' : '平'),
-              style: TextStyle(fontSize: 11, color: isGood ? Colors.green.shade600 : (isBad ? Colors.red.shade600 : t.withAlpha(120))),
+              style: TextStyle(
+                  fontSize: 13,
+                  color: isGood
+                      ? Colors.green.shade600
+                      : (isBad ? Colors.red.shade600 : t.withAlpha(130))),
               textAlign: TextAlign.end,
             ),
           ),

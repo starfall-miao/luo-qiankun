@@ -521,7 +521,7 @@ class GuaWidget extends StatelessWidget {
       isScrollControlled: true,
       backgroundColor: bgColor,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       builder: (ctx) => DraggableScrollableSheet(
         initialChildSize: 0.65,

@@ -3,6 +3,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/logger.dart';
 import '../models/calendar_models.dart';
 import '../providers/calendar_provider.dart';
@@ -32,16 +33,15 @@ class _CalendarPickerDialogState extends State<CalendarPickerDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final p = Theme.of(context).colorScheme.primary;
-    final t = Theme.of(context).colorScheme.onSurface;
-    final bg = Theme.of(context).colorScheme.surface;
+    final scheme = Theme.of(context).colorScheme;
+    final p = scheme.primary;
+    final t = scheme.onSurface;
 
     return Dialog(
-      backgroundColor: bg,
-      surfaceTintColor: bg,
+      backgroundColor: AppSurfaces.dialog(scheme),
+      surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadii.alert),
       ),
       insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
       child: ConstrainedBox(
@@ -60,11 +60,11 @@ class _CalendarPickerDialogState extends State<CalendarPickerDialog> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   // ── 顶部：干支年号 ──
-                  _buildHeader(yearGanZhi, p, t, isDark),
+                  _buildHeader(yearGanZhi, t),
                   // ── 月份导航（箭头 + 点击年月可快速选择）──
                   _buildNav(setDialogState, ctx, p, t),
                   // ── 星期表头 ──
-                  _buildWeekdayHeader(p, t),
+                  _buildWeekdayHeader(t),
                   // ── 日期网格：Flexible + 滚动视图，高度不足时可滚动而非溢出 ──
                   Flexible(
                     child: SingleChildScrollView(
@@ -80,7 +80,7 @@ class _CalendarPickerDialogState extends State<CalendarPickerDialog> {
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                       child: Text(
                         '⚠ 数据异常，部分日期可能不可用',
-                        style: TextStyle(fontSize: 11, color: Colors.deepOrange.shade400),
+                        style: TextStyle(fontSize: 13, color: Theme.of(context).colorScheme.error),
                       ),
                     ),
                 ],
@@ -92,25 +92,28 @@ class _CalendarPickerDialogState extends State<CalendarPickerDialog> {
     );
   }
 
-  Widget _buildHeader(String yearGanZhi, Color p, Color t, bool dark) {
-    final gold = const Color(0xFFD4A574);
+  Widget _buildHeader(String yearGanZhi, Color t) {
+    final scheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 4),
       child: Row(
         children: [
           Text('${_cal.year}年 ${_cal.month}月',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: t)),
+              style: TextStyle(
+                  fontSize: 22, fontWeight: FontWeight.w600, color: t)),
           const SizedBox(width: 12),
           if (yearGanZhi.isNotEmpty)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
               decoration: BoxDecoration(
-                color: gold.withAlpha(25),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: gold.withAlpha(80)),
+                color: scheme.primaryContainer,
+                borderRadius: BorderRadius.circular(AppRadii.badge),
               ),
               child: Text(yearGanZhi,
-                  style: TextStyle(fontSize: 13, color: gold, fontWeight: FontWeight.w600)),
+                  style: TextStyle(
+                      fontSize: 13,
+                      color: scheme.onPrimaryContainer,
+                      fontWeight: FontWeight.w600)),
             ),
         ],
       ),
@@ -131,6 +134,11 @@ class _CalendarPickerDialogState extends State<CalendarPickerDialog> {
             },
             color: t,
             tooltip: '上月',
+            style: IconButton.styleFrom(
+              backgroundColor: AppSurfaces.card(Theme.of(ctx).colorScheme),
+              minimumSize: const Size(40, 40),
+              shape: const CircleBorder(),
+            ),
           ),
           // 点击年月文字可快速选择年月（与万年历页一致的 Dropdown 方案）
           InkWell(
@@ -144,8 +152,8 @@ class _CalendarPickerDialogState extends State<CalendarPickerDialog> {
                   Text(
                     _cal.hasError ? '加载失败' : '${_cal.year}年${_cal.month}月',
                     style: TextStyle(
-                        fontSize: 14,
-                        color: t.withAlpha(160),
+                        fontSize: 15,
+                        color: t.withAlpha(180),
                         fontWeight: FontWeight.w500),
                   ),
                   const SizedBox(width: 2),
@@ -162,6 +170,11 @@ class _CalendarPickerDialogState extends State<CalendarPickerDialog> {
             },
             color: t,
             tooltip: '下月',
+            style: IconButton.styleFrom(
+              backgroundColor: AppSurfaces.card(Theme.of(ctx).colorScheme),
+              minimumSize: const Size(40, 40),
+              shape: const CircleBorder(),
+            ),
           ),
         ],
       ),
@@ -173,7 +186,7 @@ class _CalendarPickerDialogState extends State<CalendarPickerDialog> {
   void _showYearMonthPicker(BuildContext ctx, void Function(void Function()) upd) {
     int y = _cal.year;
     int m = _cal.month;
-    final bg = Theme.of(ctx).colorScheme.surface;
+    final bg = AppSurfaces.dialog(Theme.of(ctx).colorScheme);
 
     showDialog(
       context: ctx,
@@ -240,7 +253,7 @@ class _CalendarPickerDialogState extends State<CalendarPickerDialog> {
     );
   }
 
-  Widget _buildWeekdayHeader(Color p, Color t) {
+  Widget _buildWeekdayHeader(Color t) {
     const labels = ['一', '二', '三', '四', '五', '六', '日'];
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -248,7 +261,7 @@ class _CalendarPickerDialogState extends State<CalendarPickerDialog> {
         children: labels.map((l) => Expanded(
           child: Center(
             child: Text(l,
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600,
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600,
                     color: l == '六' || l == '日' ? Colors.red.withAlpha(180) : t.withAlpha(150))),
           ),
         )).toList(),
@@ -288,7 +301,7 @@ class _CalendarPickerDialogState extends State<CalendarPickerDialog> {
       physics: const NeverScrollableScrollPhysics(),
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 7,
-        mainAxisExtent: 46,
+        mainAxisExtent: 50,
       ),
       children: cells,
     );
@@ -336,38 +349,58 @@ class _DayCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final isWeekend = day.weekday >= 5;
     final isToday = day.isToday;
-    final Color dateColor = isToday ? Colors.white
-        : isWeekend ? Colors.red.withAlpha(200)
-        : textColor;
+    final Color dateColor = isToday
+        ? scheme.onPrimary
+        : isWeekend
+            ? Colors.red.withAlpha(210)
+            : textColor;
+    final Color subColor = isToday
+        ? scheme.onPrimary.withAlpha(220)
+        : textColor.withAlpha(130);
 
     return GestureDetector(
       onTap: onTap,
       child: Container(
         margin: const EdgeInsets.all(1.5),
         decoration: BoxDecoration(
-          color: isToday ? primary.withAlpha(200) : null,
-          borderRadius: BorderRadius.circular(6),
+          color: isToday ? primary : null,
+          borderRadius: BorderRadius.circular(AppRadii.badge),
         ),
         // FittedBox 保证内容在小格内等比缩放，不产生 RenderFlex overflow
         child: FittedBox(
           fit: BoxFit.scaleDown,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text('${day.gregorianDate.day}',
-                  style: TextStyle(fontSize: 14, fontWeight: isToday ? FontWeight.bold : FontWeight.w500, color: dateColor)),
-              Text(day.lunarDate.dayChinese,
-                  style: TextStyle(fontSize: 8, color: isToday ? Colors.white.withAlpha(200) : textColor.withAlpha(120))),
-              Text(day.dayGanZhi,
-                  style: TextStyle(fontSize: 7, color: isToday ? Colors.white.withAlpha(180) : textColor.withAlpha(80))),
-              if (day.solarTerm != null)
-                Text(day.solarTerm!,
-                    style: TextStyle(fontSize: 6, color: isToday ? Colors.white.withAlpha(200) : Colors.orange.withAlpha(180),
-                        fontWeight: FontWeight.w600)),
-            ],
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 3),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text('${day.gregorianDate.day}',
+                    style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: isToday ? FontWeight.w700 : FontWeight.w500,
+                        color: dateColor)),
+                Text(day.lunarDate.dayChinese,
+                    style: TextStyle(fontSize: 10, color: subColor)),
+                Text(day.dayGanZhi,
+                    style: TextStyle(
+                        fontSize: 9,
+                        color: isToday
+                            ? scheme.onPrimary.withAlpha(190)
+                            : textColor.withAlpha(100))),
+                if (day.solarTerm != null)
+                  Text(day.solarTerm!,
+                      style: TextStyle(
+                          fontSize: 8.5,
+                          color: isToday
+                              ? scheme.onPrimary
+                              : Colors.orange.shade700,
+                          fontWeight: FontWeight.w600)),
+              ],
+            ),
           ),
         ),
       ),

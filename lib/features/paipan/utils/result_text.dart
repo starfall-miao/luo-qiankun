@@ -199,7 +199,10 @@ String buildDaLiuRenInfoText(DaLiuRenResult r) {
   final sb = StringBuffer();
   sb.writeln('大六壬排盘：');
   if (r.siZhu.isNotEmpty) sb.writeln('四柱：${r.siZhu.join(' ')}');
-  sb.writeln('月将：${daliurenYueJiang[r.yueJiang]}（临${r.yueJiangZhi}） · 起课：${r.method}');
+  final yueJiangName = r.yueJiang >= 0 && r.yueJiang < daliurenYueJiang.length
+      ? daliurenYueJiang[r.yueJiang]
+      : '—';
+  sb.writeln('月将：$yueJiangName（临${r.yueJiangZhi}） · 起课：${r.method}');
   final hourName = _zhiHourNames[
       r.hourIndex >= 0 && r.hourIndex < _zhiHourNames.length ? r.hourIndex : 0];
   final isDay = r.hourIndex >= 3 && r.hourIndex <= 8;
@@ -365,11 +368,19 @@ String buildCaseResultText(CaseModel c) {
   }
 
   if (!printed) {
-    // 兼容旧数据：尝试按 JSON 形态自动识别
+    // 兼容旧数据：尝试按 JSON 形态自动识别（旧版八字卦例 caseType 会落成 liuyao）
     try {
       final r = PaipanResult.fromJson(
           jsonDecode(c.paipanData) as Map<String, dynamic>);
       sb.writeln(buildPaipanInfoText(r));
+      printed = true;
+    } catch (_) {}
+  }
+  if (!printed) {
+    try {
+      final r = BaziResult.fromJson(
+          jsonDecode(c.paipanData) as Map<String, dynamic>);
+      sb.writeln(buildBaziInfoText(r));
       printed = true;
     } catch (_) {}
   }

@@ -10,6 +10,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_device_compass/flutter_device_compass.dart';
 
+import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/logger.dart';
 
 // ============ 二十四山方位数据（含内盘） ============
@@ -223,7 +224,7 @@ class _CompassWidgetState extends State<CompassWidget> {
               children: [
                 GestureDetector(
                   onTapDown: (details) =>
-                      _onTapDown(ctx, details, size, isDark, t, gold),
+                      _onTapDown(ctx, details, size, t, gold),
                   child: Transform.rotate(
                     angle: angle,
                     child: SizedBox(
@@ -275,7 +276,7 @@ class _CompassWidgetState extends State<CompassWidget> {
                 heading != null
                     ? '方位角 ${heading.toStringAsFixed(1)}° · 面向「${_headingMountainName(heading)}」'
                     : '点击方位查看详细信息',
-                style: TextStyle(fontSize: 12, color: t.withAlpha(180)),
+                style: TextStyle(fontSize: 13, color: t.withAlpha(180)),
               ),
             ),
           ],
@@ -287,7 +288,7 @@ class _CompassWidgetState extends State<CompassWidget> {
   /// 点击选方位：命中环带内计算点击角度（有方位角时需加回盘面旋转量），
   /// 匹配最近的二十四山。
   void _onTapDown(
-      BuildContext ctx, TapDownDetails details, double size, bool isDark,
+      BuildContext ctx, TapDownDetails details, double size,
       Color t, Color gold) {
     final center = size / 2;
     final dx = details.localPosition.dx - center;
@@ -305,7 +306,7 @@ class _CompassWidgetState extends State<CompassWidget> {
       setState(() => _selectedIndex = best);
       final tapped = kTwentyFourMountains[best];
       Logger.instance.info('罗盘点击', '选中: ${tapped['name']} 角度${tapped['angle']}°');
-      _showInfo(ctx, best, isDark, t, gold);
+      _showInfo(ctx, best, t, gold);
     }
   }
 
@@ -350,24 +351,27 @@ class _CompassWidgetState extends State<CompassWidget> {
     return list[best]['name'] as String? ?? '—';
   }
 
-  void _showInfo(BuildContext ctx, int index, bool dark, Color t, Color gold) {
+  void _showInfo(BuildContext ctx, int index, Color t, Color gold) {
     final m = kTwentyFourMountains[index];
     showDialog(
       context: ctx,
       builder: (ctx2) => AlertDialog(
-        backgroundColor: Theme.of(ctx).colorScheme.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         title: Row(children: [
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
             decoration: BoxDecoration(
               color: gold.withAlpha(25),
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: BorderRadius.circular(AppRadii.badge),
             ),
-            child: Text(m['name']!, style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: gold)),
+            child: Text(
+              m['name']!,
+              style: TextStyle(
+                  fontSize: 24, fontWeight: FontWeight.w700, color: gold),
+            ),
           ),
-          const SizedBox(width: 8),
-          Text('二十四山', style: TextStyle(fontSize: 14, color: t.withAlpha(150))),
+          const SizedBox(width: 10),
+          Text('二十四山',
+              style: TextStyle(fontSize: 15, color: t.withAlpha(160))),
         ]),
         content: SingleChildScrollView(
           child: Column(
@@ -388,18 +392,34 @@ class _CompassWidgetState extends State<CompassWidget> {
             ],
           ),
         ),
-        actions: [TextButton(onPressed: () => Navigator.pop(ctx2), child: Text('关闭', style: TextStyle(color: t)))],
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx2),
+            child: const Text('关闭'),
+          ),
+        ],
       ),
     );
   }
 
   Widget _infoRow(String label, String value, Color t) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: Row(children: [
-        SizedBox(width: 48, child: Text('$label：', style: TextStyle(fontSize: 13, color: t.withAlpha(150)))),
-        Text(value, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: t)),
-      ]),
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 76,
+            child: Text('$label：',
+                style: TextStyle(fontSize: 13, color: t.withAlpha(160))),
+          ),
+          Expanded(
+            child: Text(value,
+                style: TextStyle(
+                    fontSize: 15, fontWeight: FontWeight.w600, color: t)),
+          ),
+        ],
+      ),
     );
   }
 }

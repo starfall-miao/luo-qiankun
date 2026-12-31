@@ -3,6 +3,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/app_ui.dart';
 import '../data/reference_data.dart';
 import '../data/xiangyi_data.dart';
@@ -83,10 +84,20 @@ class ReferencePage extends StatelessWidget {
         bottom: TabBar(
           isScrollable: true,
           tabAlignment: TabAlignment.start,
-          labelColor: theme.colorScheme.primary,
+          labelColor: theme.colorScheme.onPrimary,
           unselectedLabelColor: theme.colorScheme.onSurfaceVariant,
-          indicatorColor: theme.colorScheme.primary,
+          labelStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+          unselectedLabelStyle:
+              const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
+          indicator: BoxDecoration(
+            color: theme.colorScheme.primary,
+            borderRadius: BorderRadius.circular(999),
+          ),
+          indicatorSize: TabBarIndicatorSize.tab,
+          indicatorPadding: const EdgeInsets.symmetric(vertical: 8),
           dividerColor: Colors.transparent,
+          splashFactory: NoSplash.splashFactory,
+          overlayColor: const WidgetStatePropertyAll(Colors.transparent),
           tabs: const [
               Tab(text: '六十四卦'),
               Tab(text: '纳音'),
@@ -189,49 +200,54 @@ class _GuaCiTabState extends State<_GuaCiTab> {
       children: [
         // 搜索框
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
           child: TextField(
             controller: _searchCtrl,
             decoration: InputDecoration(
               hintText: '搜索卦名…',
-              prefixIcon: const Icon(Icons.search, size: 18),
+              prefixIcon: const Icon(Icons.search, size: 20),
               suffixIcon: _searchQuery.isNotEmpty
                   ? IconButton(
-                      icon: const Icon(Icons.clear, size: 16),
+                      icon: const Icon(Icons.clear, size: 18),
                       onPressed: () {
                         _searchCtrl.clear();
                         setState(() => _searchQuery = '');
                       },
                     )
                   : null,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              isDense: true,
             ),
             onChanged: (v) => setState(() => _searchQuery = v),
           ),
         ),
         Container(
           height: 48,
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
           child: ListView(
             scrollDirection: Axis.horizontal,
             children: _gongNames.map((gong) {
               final selected = gong == _selectedGong;
+              final gongColor = _gongColor(gong);
               return Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 3),
                 child: FilterChip(
-                  label: Text(gong, style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: selected ? FontWeight.bold : FontWeight.normal,
-                    color: selected ? _gongColor(gong) : null,
-                  )),
+                  label: Text(
+                    gong,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight:
+                          selected ? FontWeight.w600 : FontWeight.w500,
+                      color: selected
+                          ? gongColor
+                          : theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
                   selected: selected,
-                  selectedColor: _gongColor(gong).withAlpha(40),
-                  backgroundColor: theme.colorScheme.surface,
-                  checkmarkColor: _gongColor(gong),
-                  side: BorderSide(color: selected ? _gongColor(gong) : theme.colorScheme.outlineVariant, width: selected ? 1.5 : 1),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  selectedColor: gongColor.withAlpha(40),
+                  backgroundColor: AppSurfaces.card(theme.colorScheme),
+                  checkmarkColor: gongColor,
+                  showCheckmark: false,
+                  side: BorderSide.none,
+                  shape: const StadiumBorder(),
                   onSelected: (_) => setState(() => _selectedGong = gong),
                 ),
               );
@@ -242,9 +258,9 @@ class _GuaCiTabState extends State<_GuaCiTab> {
           child: filtered.isEmpty
               ? Center(child: Text('未找到匹配的卦', style: TextStyle(color: theme.colorScheme.onSurfaceVariant)))
               : ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
                   itemCount: filtered.length,
-                  separatorBuilder: (_, __) => const Divider(height: 4),
+                  separatorBuilder: (_, __) => const SizedBox(height: 10),
                   itemBuilder: (ctx, i) => _buildGuaCard(context, theme, filtered[i], i),
                 ),
         ),
@@ -259,28 +275,33 @@ class _GuaCiTabState extends State<_GuaCiTab> {
         title: Row(
           children: [
             Container(
-              width: 36, height: 36,
+              width: 36,
+              height: 36,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: theme.colorScheme.primaryContainer,
-                borderRadius: BorderRadius.circular(8),
+                color: theme.colorScheme.primary,
+                borderRadius: BorderRadius.circular(AppRadii.sm),
               ),
-              child: Text('${index + 1}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: theme.colorScheme.onPrimaryContainer)),
+              child: Text('${index + 1}',
+                  style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: theme.colorScheme.onPrimary)),
             ),
             const SizedBox(width: 12),
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(gc.title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                Text(gc.title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 17)),
                 if (gc.jiXiong.isNotEmpty)
                   Container(
                     margin: const EdgeInsets.only(top: 2),
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                     decoration: BoxDecoration(
                       color: _jiXiongColor(gc.jiXiong).withAlpha(30),
-                      borderRadius: BorderRadius.circular(4),
+                      borderRadius: BorderRadius.circular(AppRadii.badge),
                     ),
-                    child: Text(gc.jiXiong, style: TextStyle(fontSize: 11, color: _jiXiongColor(gc.jiXiong))),
+                    child: Text(gc.jiXiong, style: TextStyle(fontSize: 12.5, color: _jiXiongColor(gc.jiXiong))),
                   ),
               ],
             ),
@@ -290,9 +311,9 @@ class _GuaCiTabState extends State<_GuaCiTab> {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
                   color: _wxColor(gc.wuXing).withAlpha(30),
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(AppRadii.badge),
                 ),
-                child: Text(gc.wuXing, style: TextStyle(fontSize: 12, color: _wxColor(gc.wuXing))),
+                child: Text(gc.wuXing, style: TextStyle(fontSize: 13.5, color: _wxColor(gc.wuXing))),
               ),
           ],
         ),
@@ -340,9 +361,8 @@ class _GuaCiTabState extends State<_GuaCiTab> {
       margin: const EdgeInsets.only(bottom: 6),
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: color.withAlpha(10),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: color.withAlpha(40)),
+        color: AppSurfaces.block(theme.colorScheme),
+        borderRadius: BorderRadius.circular(AppRadii.sm),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -388,10 +408,11 @@ class _GuaCiTabState extends State<_GuaCiTab> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(8),
+        color: AppSurfaces.block(theme.colorScheme),
+        borderRadius: BorderRadius.circular(AppRadii.badge),
       ),
-      child: Text('$label：$value', style: theme.textTheme.labelSmall),
+      child: Text('$label：$value',
+          style: theme.textTheme.labelMedium?.copyWith(fontSize: 13)),
     );
   }
 
@@ -423,7 +444,7 @@ class _GuaCiTabState extends State<_GuaCiTab> {
       const SizedBox(height: 6),
       Text('📜 爻辞', style: TextStyle(
         fontWeight: FontWeight.w600,
-        fontSize: 13,
+        fontSize: 17,
         color: theme.colorScheme.primary,
       )),
       const SizedBox(height: 4),
@@ -438,11 +459,10 @@ class _GuaCiTabState extends State<_GuaCiTab> {
     final pos = yaoPositionName(index, yang);
     return Container(
       margin: const EdgeInsets.only(top: 4),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: theme.colorScheme.outlineVariant.withAlpha(80)),
+        color: AppSurfaces.block(theme.colorScheme),
+        borderRadius: BorderRadius.circular(AppRadii.sm),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -451,13 +471,18 @@ class _GuaCiTabState extends State<_GuaCiTab> {
             width: 32,
             padding: const EdgeInsets.symmetric(vertical: 2),
             decoration: BoxDecoration(
-              color: yang ? theme.colorScheme.primary.withAlpha(25) : theme.colorScheme.secondary.withAlpha(25),
-              borderRadius: BorderRadius.circular(4),
+              color: yang
+                  ? theme.colorScheme.primary
+                  : theme.colorScheme.secondary,
+              borderRadius: BorderRadius.circular(AppRadii.badge),
             ),
             child: Text(pos, textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 11, fontWeight: FontWeight.bold,
-                color: yang ? theme.colorScheme.primary : theme.colorScheme.secondary,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: yang
+                    ? theme.colorScheme.onPrimary
+                    : theme.colorScheme.onSecondary,
               )),
           ),
           const SizedBox(width: 8),
@@ -465,12 +490,12 @@ class _GuaCiTabState extends State<_GuaCiTab> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(yao.text, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500)),
+                Text(yao.text, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
                 if (yao.explanation.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
                     child: Text(yao.explanation,
-                      style: TextStyle(fontSize: 11, color: theme.colorScheme.onSurface.withAlpha(160))),
+                      style: TextStyle(fontSize: 12.5, color: theme.colorScheme.onSurface.withAlpha(160))),
                   ),
               ],
             ),
@@ -496,12 +521,12 @@ class _NaYinTab extends StatelessWidget {
     final wxOrder = ['金', '木', '水', '火', '土'];
 
     return ListView(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       children: [
         Card(
           color: theme.colorScheme.primaryContainer,
           child: Padding(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -519,7 +544,7 @@ class _NaYinTab extends StatelessWidget {
                 Text(
                   '纳音五行将六十甲子分为三十组，每组以其意象配属五行。'
                   '点击每条可查看详细释义，了解该纳音的命理象征含义。',
-                  style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onPrimaryContainer.withAlpha(200)),
+                  style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onPrimaryContainer.withAlpha(200)),
                 ),
               ],
             ),
@@ -555,13 +580,13 @@ class _NaYinTab extends StatelessWidget {
                     borderRadius: BorderRadius.circular(8),
                   ),
                   alignment: Alignment.center,
-                  child: Text(e.naYin, style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: _wxColor2(wx))),
+                  child: Text(e.naYin, style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: _wxColor2(wx))),
                 ),
                 title: Text(e.naYin, style: TextStyle(fontWeight: FontWeight.w600, color: _wxColor2(wx))),
                 subtitle: Text('五行属${e.wuXing}'),
                 children: [
                   Text(e.description.isNotEmpty ? e.description : '暂无详细解释',
-                      style: TextStyle(fontSize: 13, color: theme.colorScheme.onSurface.withAlpha(180))),
+                      style: TextStyle(fontSize: 15, color: theme.colorScheme.onSurface.withAlpha(180))),
                 ],
               ),
             )),
@@ -597,19 +622,19 @@ class _XingXiuTab extends StatelessWidget {
     final dirOrder = ['东', '北', '西', '南'];
 
     return ListView(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       children: [
         Card(
           color: theme.colorScheme.primaryContainer,
           child: Padding(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(16),
             child: Row(
               children: [
                 Icon(Icons.stars, color: theme.colorScheme.onPrimaryContainer),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text('二十八星宿是中国古代天文学划分星空的区域，分东、南、西、北四象，每象七宿。',
-                    style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onPrimaryContainer)),
+                    style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onPrimaryContainer)),
                 ),
               ],
             ),
@@ -673,63 +698,24 @@ class _XiangYiTabState extends State<_XiangYiTab> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final p = theme.colorScheme.primary;
-    final t = theme.colorScheme.onSurface;
     final guaNames = baguaXiangYi.keys.toList();
     final categories = baguaXiangYi[_selectedGua]!.keys.toList();
 
     return Column(
       children: [
-        // ── 分类快捷筛选（轻量标签） ──
+        // ── 分类快捷筛选（FlClash 胶囊） ──
         SizedBox(
-          height: 40,
+          height: 44,
           child: ListView(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
             children: [
-              // "全部" 标签
-              Padding(
-                padding: const EdgeInsets.only(right: 6),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(8),
-                  onTap: () => setState(() => _selectedCategory = null),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                    decoration: BoxDecoration(
-                      color: _selectedCategory == null ? p.withAlpha(20) : t.withAlpha(10),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: _selectedCategory == null ? p.withAlpha(100) : t.withAlpha(30)),
-                    ),
-                    child: Text('全部', style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: _selectedCategory == null ? FontWeight.bold : FontWeight.normal,
-                      color: _selectedCategory == null ? p : t.withAlpha(140),
-                    )),
-                  ),
-                ),
-              ),
+              _categoryChip('全部', _selectedCategory == null,
+                  () => setState(() => _selectedCategory = null)),
               ...categories.map((cat) {
                 final sel = cat == _selectedCategory;
-                return Padding(
-                  padding: const EdgeInsets.only(right: 6),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(8),
-                    onTap: () => setState(() => _selectedCategory = sel ? null : cat),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                      decoration: BoxDecoration(
-                        color: sel ? p.withAlpha(20) : t.withAlpha(10),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: sel ? p.withAlpha(100) : t.withAlpha(30)),
-                      ),
-                      child: Text(cat, style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: sel ? FontWeight.bold : FontWeight.normal,
-                        color: sel ? p : t.withAlpha(140),
-                      )),
-                    ),
-                  ),
-                );
+                return _categoryChip(cat, sel,
+                    () => setState(() => _selectedCategory = sel ? null : cat));
               }),
             ],
           ),
@@ -745,35 +731,60 @@ class _XiangYiTabState extends State<_XiangYiTab> {
     );
   }
 
+  Widget _categoryChip(String label, bool selected, VoidCallback onTap) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(right: 6),
+      child: Material(
+        color: selected ? scheme.primary : AppSurfaces.card(scheme),
+        shape: const StadiumBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                color: selected
+                    ? scheme.onPrimary
+                    : scheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildAllCategories(ThemeData theme, List<String> guaNames) {
-    final p = theme.colorScheme.primary;
-    final t = theme.colorScheme.onSurface;
     return ListView(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       children: guaNames.map((guaName) {
         final data = baguaXiangYi[guaName]!;
         final sym = _guaSymbols[guaName] ?? '';
         return Card(
-          margin: const EdgeInsets.only(bottom: 8),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-            side: BorderSide(color: t.withAlpha(15)),
-          ),
+          margin: const EdgeInsets.only(bottom: 12),
           child: Padding(
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(children: [
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
-                      color: p.withAlpha(20),
-                      borderRadius: BorderRadius.circular(6),
+                      color: theme.colorScheme.primaryContainer,
+                      borderRadius: BorderRadius.circular(AppRadii.badge),
                     ),
                     child: Text('$sym $guaName',
-                        style: TextStyle(fontWeight: FontWeight.bold,
-                            fontSize: 16, color: p)),
+                        style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 16,
+                            color: theme.colorScheme.onPrimaryContainer)),
                   ),
                 ]),
                 const SizedBox(height: 8),
@@ -783,22 +794,25 @@ class _XiangYiTabState extends State<_XiangYiTab> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(e.key, style: TextStyle(
-                        fontSize: 13,
+                        fontSize: 15,
                         fontWeight: FontWeight.w600,
-                        color: p.withAlpha(200),
+                        color: theme.colorScheme.onSurfaceVariant,
                       )),
                       const SizedBox(height: 4),
                       Wrap(
                         spacing: 6,
                         runSpacing: 4,
                         children: e.value.map((v) => Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 4),
                           decoration: BoxDecoration(
-                            color: t.withAlpha(8),
-                            borderRadius: BorderRadius.circular(6),
-                            border: Border.all(color: t.withAlpha(20)),
+                            color: AppSurfaces.block(theme.colorScheme),
+                            borderRadius: BorderRadius.circular(AppRadii.badge),
                           ),
-                          child: Text(v, style: TextStyle(fontSize: 12, color: t.withAlpha(200))),
+                          child: Text(v,
+                              style: TextStyle(
+                                  fontSize: 14,
+                                  color: theme.colorScheme.onSurface)),
                         )).toList(),
                       ),
                     ],
@@ -813,21 +827,26 @@ class _XiangYiTabState extends State<_XiangYiTab> {
   }
 
   Widget _buildCategoryDetail(ThemeData theme, String category) {
-    final p = theme.colorScheme.primary;
     final t = theme.colorScheme.onSurface;
     return ListView(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       children: [
         Card(
-          color: p.withAlpha(10),
+          color: theme.colorScheme.primaryContainer,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             child: Row(children: [
-              Icon(Icons.filter_alt_outlined, size: 18, color: p),
+              Icon(Icons.filter_alt_outlined,
+                  size: 20, color: theme.colorScheme.onPrimaryContainer),
               const SizedBox(width: 8),
-              Text('分类：', style: TextStyle(fontSize: 13, color: t.withAlpha(160))),
-              Text(category, style: TextStyle(fontSize: 14,
-                  fontWeight: FontWeight.bold, color: p)),
+              Text('分类：',
+                  style: TextStyle(
+                      fontSize: 15, color: theme.colorScheme.onPrimaryContainer)),
+              Text(category,
+                  style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: theme.colorScheme.onPrimaryContainer)),
             ]),
           ),
         ),
@@ -837,23 +856,21 @@ class _XiangYiTabState extends State<_XiangYiTab> {
           if (items == null || items.isEmpty) return const SizedBox.shrink();
           final sym = _guaSymbols[e.key] ?? '';
           return Card(
-            margin: const EdgeInsets.only(bottom: 8),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-              side: BorderSide(color: t.withAlpha(15)),
-            ),
+            margin: const EdgeInsets.only(bottom: 12),
             child: ListTile(
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
               leading: CircleAvatar(
-                backgroundColor: p.withAlpha(20),
-                child: Text(sym, style: TextStyle(fontWeight: FontWeight.bold,
-                    fontSize: 16, color: p)),
+                backgroundColor: theme.colorScheme.primaryContainer,
+                child: Text(sym, style: TextStyle(fontWeight: FontWeight.w600,
+                    fontSize: 18, color: theme.colorScheme.onPrimaryContainer)),
               ),
               title: Text('${e.key} · $category',
-                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: t.withAlpha(220))),
+                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 17, color: t)),
               subtitle: Padding(
                 padding: const EdgeInsets.only(top: 4),
                 child: Text(items.join('、'),
-                    style: TextStyle(fontSize: 12, color: t.withAlpha(160))),
+                    style: TextStyle(fontSize: 15, color: theme.colorScheme.onSurfaceVariant)),
               ),
             ),
           );
@@ -877,11 +894,11 @@ class _QinXingTab extends StatelessWidget {
     };
 
     return ListView(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       children: [
         Card(
           child: Padding(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -909,7 +926,7 @@ class _QinXingTab extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
             decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(8)),
-            child: Text(label, style: TextStyle(fontSize: 12, color: fg, fontWeight: FontWeight.bold)),
+            child: Text(label, style: TextStyle(fontSize: 13.5, color: fg, fontWeight: FontWeight.bold)),
           ),
           const SizedBox(width: 8),
           Text(desc, style: theme.textTheme.bodySmall),
@@ -921,7 +938,7 @@ class _QinXingTab extends StatelessWidget {
   Widget _buildGroup(ThemeData theme, String group, Color color) {
     final stars = qinXingList.where((x) => x.group == group).toList();
     return Card(
-      margin: const EdgeInsets.only(bottom: 8),
+      margin: const EdgeInsets.only(bottom: 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -930,7 +947,7 @@ class _QinXingTab extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             decoration: BoxDecoration(
               color: color.withAlpha(38),
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
             ),
             child: Row(
               children: [
@@ -953,7 +970,7 @@ class _QinXingTab extends StatelessWidget {
         leading: CircleAvatar(
           radius: 18,
           backgroundColor: theme.colorScheme.primaryContainer,
-          child: Text(star.name, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: theme.colorScheme.onPrimaryContainer)),
+          child: Text(star.name, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17, color: theme.colorScheme.onPrimaryContainer)),
         ),
         title: Text('${star.name}宿 · ${star.animal}'),
         subtitle: Text('五行${star.element}'),
@@ -983,7 +1000,7 @@ class _QinXingTab extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
             decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(8)),
-            child: Text(label, style: TextStyle(fontSize: 12, color: fg, fontWeight: FontWeight.bold)),
+            child: Text(label, style: TextStyle(fontSize: 13.5, color: fg, fontWeight: FontWeight.bold)),
           ),
           const SizedBox(width: 8),
           Text(value, style: theme.textTheme.bodyMedium),
@@ -1016,39 +1033,42 @@ class _ShenShaTabState extends State<_ShenShaTab> {
     return Column(
       children: [
         SizedBox(
-          height: 40,
+          height: 44,
           child: ListView(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
             children: types.map((t) => Padding(
               padding: const EdgeInsets.only(right: 6),
               child: ChoiceChip(
                 label: Text(t, style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: _filterType == t ? FontWeight.bold : FontWeight.normal,
-                  color: _filterType == t ? theme.colorScheme.primary : null,
+                  fontSize: 15,
+                  fontWeight: _filterType == t ? FontWeight.w600 : FontWeight.w500,
+                  color: _filterType == t
+                      ? theme.colorScheme.onPrimary
+                      : theme.colorScheme.onSurfaceVariant,
                 )),
                 selected: _filterType == t,
-                selectedColor: theme.colorScheme.primary.withAlpha(30),
-                backgroundColor: theme.colorScheme.surface,
-                side: BorderSide(color: _filterType == t ? theme.colorScheme.primary : theme.colorScheme.outlineVariant, width: _filterType == t ? 1.5 : 1),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                selectedColor: theme.colorScheme.primary,
+                backgroundColor: AppSurfaces.card(theme.colorScheme),
+                side: BorderSide.none,
+                shape: const StadiumBorder(),
+                showCheckmark: false,
                 onSelected: (_) => setState(() => _filterType = t),
               ),
             )).toList(),
           ),
         ),
-        const Divider(height: 1),
+        const SizedBox(height: 4),
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
             children: list.map((s) => Card(
-              margin: const EdgeInsets.only(bottom: 8),
+              margin: const EdgeInsets.only(bottom: 10),
               child: ExpansionTile(
                 leading: CircleAvatar(
-                  radius: 16,
+                  radius: 18,
                   backgroundColor: s.type == '吉' ? Colors.green.shade100 : s.type == '凶' ? Colors.red.shade100 : Colors.amber.shade100,
-                  child: Text(s.type, style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold,
+                  child: Text(s.type, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold,
                     color: s.type == '吉' ? Colors.green.shade800 : s.type == '凶' ? Colors.red.shade800 : Colors.amber.shade800)),
                 ),
                 title: Text(s.name, style: const TextStyle(fontWeight: FontWeight.bold)),
@@ -1107,39 +1127,42 @@ class _DongBianTabState extends State<_DongBianTab> {
     return Column(
       children: [
         SizedBox(
-          height: 40,
+          height: 44,
           child: ListView(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
             children: cats.map((c) => Padding(
               padding: const EdgeInsets.only(right: 6),
               child: ChoiceChip(
                 label: Text(c, style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: _filterCat == c ? FontWeight.bold : FontWeight.normal,
-                  color: _filterCat == c ? theme.colorScheme.primary : null,
+                  fontSize: 15,
+                  fontWeight: _filterCat == c ? FontWeight.w600 : FontWeight.w500,
+                  color: _filterCat == c
+                      ? theme.colorScheme.onPrimary
+                      : theme.colorScheme.onSurfaceVariant,
                 )),
                 selected: _filterCat == c,
-                selectedColor: theme.colorScheme.primary.withAlpha(30),
-                backgroundColor: theme.colorScheme.surface,
-                side: BorderSide(color: _filterCat == c ? theme.colorScheme.primary : theme.colorScheme.outlineVariant, width: _filterCat == c ? 1.5 : 1),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                selectedColor: theme.colorScheme.primary,
+                backgroundColor: AppSurfaces.card(theme.colorScheme),
+                side: BorderSide.none,
+                shape: const StadiumBorder(),
+                showCheckmark: false,
                 onSelected: (_) => setState(() => _filterCat = c),
               ),
             )).toList(),
           ),
         ),
-        const Divider(height: 1),
+        const SizedBox(height: 4),
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
             children: list.map((d) => Card(
-              margin: const EdgeInsets.only(bottom: 8),
+              margin: const EdgeInsets.only(bottom: 10),
               child: ExpansionTile(
                 leading: CircleAvatar(
-                  radius: 16,
+                  radius: 18,
                   backgroundColor: theme.colorScheme.primaryContainer,
-                  child: Text(d.category[0], style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: theme.colorScheme.onPrimaryContainer)),
+                  child: Text(d.category[0], style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: theme.colorScheme.onPrimaryContainer)),
                 ),
                 title: Text(d.name, style: const TextStyle(fontWeight: FontWeight.bold)),
                 subtitle: Text(d.description, style: theme.textTheme.bodySmall),
@@ -1179,20 +1202,20 @@ class _DaLiuRenTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return ListView(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       children: [
         _refSectionTitle('入门概念', theme),
         for (final c in daliurenConcepts)
           Card(
-            margin: const EdgeInsets.only(bottom: 8),
+            margin: const EdgeInsets.only(bottom: 10),
             child: ExpansionTile(
               title: Text(c.title,
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                  style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 17)),
               children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                   child: Text(c.content,
-                      style: const TextStyle(fontSize: 13, height: 1.7)),
+                      style: const TextStyle(fontSize: 15, height: 1.7)),
                 ),
               ],
             ),
@@ -1201,10 +1224,10 @@ class _DaLiuRenTab extends StatelessWidget {
         _refSectionTitle('九宗门课体（取三传之法）', theme),
         for (final k in daliurenKeTiDetails)
           Card(
-            margin: const EdgeInsets.only(bottom: 8),
+            margin: const EdgeInsets.only(bottom: 10),
             child: ListTile(
               leading: CircleAvatar(
-                radius: 16,
+                radius: 18,
                 backgroundColor: k.goodBad == '吉'
                     ? Colors.green.shade100
                     : k.goodBad == '凶'
@@ -1212,7 +1235,7 @@ class _DaLiuRenTab extends StatelessWidget {
                         : Colors.amber.shade100,
                 child: Text(k.goodBad,
                     style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 13.5,
                         fontWeight: FontWeight.bold,
                         color: k.goodBad == '吉'
                             ? Colors.green.shade800
@@ -1223,7 +1246,7 @@ class _DaLiuRenTab extends StatelessWidget {
               title: Text(k.name,
                   style: const TextStyle(fontWeight: FontWeight.bold)),
               subtitle: Text('${k.rule}\n${k.desc}',
-                  style: const TextStyle(fontSize: 12, height: 1.5)),
+                  style: const TextStyle(fontSize: 15, height: 1.5)),
               isThreeLine: true,
             ),
           ),
@@ -1231,15 +1254,15 @@ class _DaLiuRenTab extends StatelessWidget {
         _refSectionTitle('十二天将详解', theme),
         for (final g in daliurenGeneralDetails)
           Card(
-            margin: const EdgeInsets.only(bottom: 8),
+            margin: const EdgeInsets.only(bottom: 10),
             child: ExpansionTile(
               leading: CircleAvatar(
-                radius: 16,
+                radius: 18,
                 backgroundColor:
                     g.goodBad == '吉' ? Colors.green.shade100 : Colors.red.shade100,
                 child: Text(g.goodBad,
                     style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 13.5,
                         fontWeight: FontWeight.bold,
                         color: g.goodBad == '吉'
                             ? Colors.green.shade800
@@ -1248,7 +1271,7 @@ class _DaLiuRenTab extends StatelessWidget {
               title: Text('${g.name}（${g.wuxing}）',
                   style: const TextStyle(fontWeight: FontWeight.bold)),
               subtitle: Text(g.xiang,
-                  style: const TextStyle(fontSize: 12, height: 1.4)),
+                  style: const TextStyle(fontSize: 15, height: 1.4)),
               children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -1256,10 +1279,10 @@ class _DaLiuRenTab extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('主事：${g.zhu}',
-                          style: const TextStyle(fontSize: 13, height: 1.6)),
+                          style: const TextStyle(fontSize: 15, height: 1.6)),
                       const SizedBox(height: 4),
                       Text('断法：${g.duan}',
-                          style: const TextStyle(fontSize: 13, height: 1.6)),
+                          style: const TextStyle(fontSize: 15, height: 1.6)),
                     ],
                   ),
                 ),
@@ -1281,16 +1304,16 @@ class _XiaoLiuRenTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return ListView(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       children: [
         Card(
           child: Padding(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(16),
             child: Text(
               '起课法：以农历月、日、时（或三个数字）依次顺数六掌诀——'
               '正月起大安 → 月上起日 → 日上起时，最终落位即为断事之课。'
               '六掌诀按「大安→留连→速喜→赤口→小吉→空亡」循环。',
-              style: const TextStyle(fontSize: 13, height: 1.7),
+              style: const TextStyle(fontSize: 15, height: 1.7),
             ),
           ),
         ),
@@ -1298,15 +1321,15 @@ class _XiaoLiuRenTab extends StatelessWidget {
         _refSectionTitle('六掌诀详解', theme),
         for (final p in xiaoliurenPalmDetails)
           Card(
-            margin: const EdgeInsets.only(bottom: 8),
+            margin: const EdgeInsets.only(bottom: 10),
             child: ExpansionTile(
               leading: CircleAvatar(
-                radius: 16,
+                radius: 18,
                 backgroundColor:
                     p.goodBad == '吉' ? Colors.green.shade100 : Colors.red.shade100,
                 child: Text(p.goodBad,
                     style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 13.5,
                         fontWeight: FontWeight.bold,
                         color: p.goodBad == '吉'
                             ? Colors.green.shade800
@@ -1315,7 +1338,7 @@ class _XiaoLiuRenTab extends StatelessWidget {
               title: Text('${p.name}（${p.wuxing} · ${p.direction}）',
                   style: const TextStyle(fontWeight: FontWeight.bold)),
               subtitle: Text(p.xiang,
-                  style: const TextStyle(fontSize: 12, height: 1.4)),
+                  style: const TextStyle(fontSize: 15, height: 1.4)),
               children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -1323,10 +1346,10 @@ class _XiaoLiuRenTab extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('断语：${p.duan}',
-                          style: const TextStyle(fontSize: 13, height: 1.7)),
+                          style: const TextStyle(fontSize: 15, height: 1.7)),
                       const SizedBox(height: 4),
                       Text('应期：${p.yingQi}',
-                          style: const TextStyle(fontSize: 13, height: 1.6)),
+                          style: const TextStyle(fontSize: 15, height: 1.6)),
                     ],
                   ),
                 ),
@@ -1342,15 +1365,14 @@ class _XiaoLiuRenTab extends StatelessWidget {
 /// 参考页内的分组小标题
 Widget _refSectionTitle(String text, ThemeData theme) {
   return Padding(
-    padding: const EdgeInsets.only(bottom: 6, top: 2),
-    child: Row(children: [
-      Container(width: 3, height: 14, color: theme.colorScheme.primary),
-      const SizedBox(width: 6),
-      Text(text,
-          style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.bold,
-              color: theme.colorScheme.primary)),
-    ]),
+    padding: const EdgeInsets.fromLTRB(6, 20, 6, 8),
+    child: Text(
+      text,
+      style: TextStyle(
+        fontSize: 17,
+        fontWeight: FontWeight.w600,
+        color: theme.colorScheme.onSurfaceVariant,
+      ),
+    ),
   );
 }

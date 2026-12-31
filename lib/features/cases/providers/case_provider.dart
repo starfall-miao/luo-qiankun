@@ -12,6 +12,9 @@ import '../models/case_models.dart';
 class CaseProvider extends ChangeNotifier {
   List<CaseModel> _cases = [];
   bool _isLoading = false;
+  bool _loadingCases = false;
+  /// 加载期间被新增/修改/删除的 id，加载完成后合并时优先保留这些内存变更
+  final Set<int> _mutatedWhileLoading = <int>{};
   String _searchQuery = '';
   AppDatabase? _db;
 
@@ -51,7 +54,10 @@ class CaseProvider extends ChangeNotifier {
   /// 从 SQLite 加载；首次启动若检测到旧 SharedPreferences 数据则迁移
   Future<void> loadCases() async {
     _isLoading = true;
+    _loadingCases = true;
+    _mutatedWhileLoading.clear();
     notifyListeners();
+    List<CaseModel>? loadedCases;
     try {
       _db ??= AppDatabase();
       final prefs = await SharedPreferences.getInstance();
@@ -60,7 +66,7 @@ class CaseProvider extends ChangeNotifier {
       final rows =
           await _db!.customSelect('SELECT * FROM case_table ORDER BY created_at DESC').get();
       if (rows.isNotEmpty) {
-        _cases = rows.map((r) => _fromRow(r.data)).toList();
+        loadedCases = rows.map((r) => _fromRow(r.data)).toList();
       } else {
         // 2) 迁移旧数据（仅一次）
         final legacy = prefs.getString(_legacyKey);
@@ -97,19 +103,64 @@ class CaseProvider extends ChangeNotifier {
               await _insertRow(c);
             }
           });
-          _cases = migrated;
+          loadedCases = migrated;
           await prefs.remove(_legacyKey);
           await prefs.setBool(_migratedKey, true);
           Logger.instance.info('CaseProvider',
               '已从旧版迁移 ${migrated.length} 条卦例到 SQLite（跳过 $skipped 条异常数据）');
+        } else {
+          loadedCases = const [];
         }
       }
     } catch (e, st) {
       debugPrint('加载卦例失败: $e\n$st');
       Logger.instance.error('CaseProvider', '加载失败: $e');
+    } finally {
+      if (loadedCases != null) {
+        _applyLoadedCases(loadedCases);
+      }
+      _loadingCases = false;
+      _mutatedWhileLoading.clear();
+      _isLoading = false;
+      notifyListeners();
     }
-    _isLoading = false;
-    notifyListeners();
+  }
+
+  /// 把数据库加载结果与加载期间发生的内存变更合并：
+  /// · 期间新增的卦例保留；
+  /// · 期间修改的卦例用内存中的较新版本；
+  /// · 期间删除的 id 不再被加载结果带回来。
+  void _applyLoadedCases(List<CaseModel> loaded) {
+    if (_mutatedWhileLoading.isEmpty) {
+      _cases = loaded;
+      return;
+    }
+    final merged = <int, CaseModel>{};
+    for (final c in loaded) {
+      if (c.id != null) merged[c.id!] = c;
+    }
+    final currentById = <int, CaseModel>{
+      for (final c in _cases)
+        if (c.id != null) c.id!: c,
+    };
+    for (final id in _mutatedWhileLoading) {
+      final current = currentById[id];
+      if (current == null) {
+        merged.remove(id);
+      } else {
+        merged[id] = current;
+      }
+    }
+    // 兜底：加载期间新增、数据库查询时尚未出现的条目
+    for (final c in _cases) {
+      final id = c.id;
+      if (id != null && !merged.containsKey(id)) {
+        merged[id] = c;
+      }
+    }
+    final list = merged.values.toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    _cases = list;
   }
 
   Future<void> _insertRow(CaseModel c) async {
@@ -211,8 +262,8 @@ class CaseProvider extends ChangeNotifier {
     return id;
   }
 
-  /// 添加卦例
-  Future<void> addCase(CaseModel caseModel) async {
+  /// 添加卦例；返回是否成功写入数据库（内存列表始终同步更新）
+  Future<bool> addCase(CaseModel caseModel) async {
     // 归一化主键：导入的旧数据可能缺 id（fromMap 允许 null），若直接入库，
     // 数据库用插入时间戳作主键、而内存中仍是 null，导致此后按 id 的
     // 更新/删除全部静默失效。这里在入库前补一个稳定 id，保证内存与
@@ -221,18 +272,26 @@ class CaseProvider extends ChangeNotifier {
         ? caseModel.copyWith(id: _generateId())
         : caseModel;
     _cases.insert(0, normalized);
+    if (_loadingCases && normalized.id != null) {
+      _mutatedWhileLoading.add(normalized.id!);
+    }
+    var persisted = true;
     try {
       _db ??= AppDatabase();
       await _insertRow(normalized);
-    } catch (e) {
-      debugPrint('添加卦例失败: $e');
+    } catch (e, st) {
+      persisted = false;
+      debugPrint('添加卦例失败: $e\n$st');
+      Logger.instance.error('CaseProvider', '写入卦例失败: $e');
     }
     notifyListeners();
+    return persisted;
   }
 
   /// 删除卦例
   Future<void> deleteCase(int id) async {
     _cases.removeWhere((c) => c.id == id);
+    if (_loadingCases) _mutatedWhileLoading.add(id);
     try {
       _db ??= AppDatabase();
       await _db!.customStatement('DELETE FROM case_table WHERE id = ?', [id]);

@@ -412,7 +412,7 @@ class DaLiuRenEngine {
   /// 天将：某天盘支所临天将（内部按天盘位反查）
   static String tianJiangOf(DaLiuRenResult r, String tianPanZhi) {
     final pos = r.tianPan.indexOf(tianPanZhi);
-    if (pos < 0) return '';
+    if (pos < 0 || pos >= r.tianJiang.length) return '';
     return r.tianJiang[pos];
   }
 
@@ -828,3 +828,13 @@ class _Pick {
   final String fa;
   const _Pick(this.index, this.fa);
 }
+
+
+/// 盘面渲染所需的核心字段是否齐全（兼容旧版缺失字段的数据）。
+/// 旧版/精简数据仍可用于摘要/AI，但完整盘面需要天地盘 12 宫、四课 4 组、三传 3 支。
+bool isDaLiuRenResultComplete(DaLiuRenResult r) =>
+    r.tianPan.length >= 12 &&
+    r.tianJiang.length >= 12 &&
+    r.siKeShang.length >= 4 &&
+    r.siKeXia.length >= 4 &&
+    r.shiYong.length >= 3;

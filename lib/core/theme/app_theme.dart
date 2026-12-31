@@ -178,7 +178,8 @@ class AppTheme {
       brightness: brightness,
     );
 
-    // 纯黑模式：OLED 深色，压低所有容器层级，避免泛灰。
+    // 表面中性色：参考 FlClash 的低饱和纸面（chroma 1.5~3），
+    // 让页面 / 卡片 / 分组块在浅色下呈「暖白纸 + 抬起白卡」，深色下逐级抬升。
     if (pureBlack && brightness == Brightness.dark) {
       scheme = scheme.copyWith(
         surface: const Color(0xFF000000),
@@ -191,6 +192,34 @@ class AppTheme {
         onSurfaceVariant: const Color(0xFFB8B4AE),
         outline: const Color(0xFF6E6A64),
         outlineVariant: const Color(0xFF35332F),
+      );
+    } else if (brightness == Brightness.dark) {
+      scheme = scheme.copyWith(
+        surface: const Color(0xFF131315),
+        surfaceBright: const Color(0xFF38383D),
+        surfaceContainerLowest: const Color(0xFF0E0E10),
+        surfaceContainerLow: const Color(0xFF1A1A1D),
+        surfaceContainer: const Color(0xFF202024),
+        surfaceContainerHigh: const Color(0xFF2A2A2E),
+        surfaceContainerHighest: const Color(0xFF35353A),
+        onSurface: const Color(0xFFF2F0EC),
+        onSurfaceVariant: const Color(0xFFC2BFBA),
+        outline: const Color(0xFF8E8A84),
+        outlineVariant: const Color(0xFF44423E),
+      );
+    } else {
+      scheme = scheme.copyWith(
+        surface: const Color(0xFFF8F6F3),
+        surfaceBright: const Color(0xFFFCFBF9),
+        surfaceContainerLowest: const Color(0xFFFFFFFF),
+        surfaceContainerLow: const Color(0xFFF4F2EF),
+        surfaceContainer: const Color(0xFFEFEDEA),
+        surfaceContainerHigh: const Color(0xFFE9E7E3),
+        surfaceContainerHighest: const Color(0xFFE2E0DC),
+        onSurface: const Color(0xFF1D1B19),
+        onSurfaceVariant: const Color(0xFF615E59),
+        outline: const Color(0xFF7A7670),
+        outlineVariant: const Color(0xFFCCC9C4),
       );
     }
 

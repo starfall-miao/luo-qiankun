@@ -35,6 +35,9 @@ const _zhiWxMap = {
   '午': '火', '未': '土', '申': '金', '酉': '金', '戌': '土', '亥': '水',
 };
 
+String _safeAt(List<String> list, int index, [String fallback = '']) =>
+    index >= 0 && index < list.length ? list[index] : fallback;
+
 String _jiangOf(DaLiuRenResult r, String tianPanZhi) {
   final pos = r.tianPan.indexOf(tianPanZhi);
   if (pos < 0) return '';
@@ -100,8 +103,9 @@ List<String> daliurenDuanKeHints(DaLiuRenResult r) {
       '${_isYangGong(r.guiRenGong) ? '阳位顺布，贵人明助' : '阴位逆布，贵人暗助'}；'
       '所临之宫即为贵人所主之事类。');
   // 时支与月将
-  hints.add('月将 ${r.yueJiangZhi} 加临 ${daliurenZhi[r.hourIndex]} 时：'
-      '时支 ${daliurenZhi[r.hourIndex]} 为事之应期支，'
+  final hourIdx = r.hourIndex >= 0 && r.hourIndex < 12 ? r.hourIndex : 0;
+  hints.add('月将 ${r.yueJiangZhi} 加临 ${daliurenZhi[hourIdx]} 时：'
+      '时支 ${daliurenZhi[hourIdx]} 为事之应期支，'
       '初传 ${r.chuChuan} 与末传 ${r.moChuan} 的生克可看事之始终。');
   return hints;
 }
@@ -120,6 +124,41 @@ class DaLiuRenResultView extends StatelessWidget {
     final t = scheme.onSurface;
     final bg = scheme.surfaceContainerHighest;
     final b = scheme.outlineVariant;
+    if (!isDaLiuRenResultComplete(result)) {
+      // 旧版/精简数据：避免直接索引缺失的天地盘/四课/三传字段导致 RangeError
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: b.withAlpha(80)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '盘面数据不完整',
+              style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w600,
+                color: t,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              '该卦例由旧版本保存，缺少天地盘/四课/三传等字段，无法渲染完整盘面。'
+              '仍可在详情中查看卦例基本信息与断语，或重新排盘。',
+              style: TextStyle(
+                fontSize: 15,
+                height: 1.5,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
     return _buildChart(context, p, t, bg, b);
   }
 
@@ -203,7 +242,7 @@ class DaLiuRenResultView extends StatelessWidget {
       _infoCard(bg, b, children: [
         if (r.shenSha.isNotEmpty)
           _infoLine('神煞', r.shenSha.join('　'), t),
-        if (r.chuanRelation.isNotEmpty)
+        if (r.chuanRelation.length >= 2)
           _infoLine('传间关系',
               '初→中：${r.chuanRelation[0]}　中→末：${r.chuanRelation[1]}', t),
         _infoLine('贵人布将',
@@ -293,10 +332,10 @@ class DaLiuRenResultView extends StatelessWidget {
           for (var i = 0; i < 3; i++)
             TableRow(children: [
               cell(['初', '中', '末'][i], bold: true, size: 11, color: p),
-              cell(r.chuanLiuQin[i], size: 11),
+              cell(_safeAt(r.chuanLiuQin, i), size: 11),
               cell(
                   '${r.shiYong[i]}'
-                  '${r.chuanDunGan.isNotEmpty && r.chuanDunGan[i] != '空' ? '(${r.chuanDunGan[i]})' : ''}',
+                  '${_safeAt(r.chuanDunGan, i) != '空' && _safeAt(r.chuanDunGan, i).isNotEmpty ? '(${_safeAt(r.chuanDunGan, i)})' : ''}',
                   bold: true, size: 14, color: t.withAlpha(230)),
               cell(_jiangOf(r, r.shiYong[i]), size: 11, color: p),
             ]),
@@ -367,13 +406,13 @@ class DaLiuRenResultView extends StatelessWidget {
             cell('克', size: 10, color: t.withAlpha(140)),
             for (final i in [3, 2, 1, 0])
               cell(
-                r.keRelation[i] == '贼'
+                _safeAt(r.keRelation, i) == '贼'
                     ? '↑贼'
-                    : (r.keRelation[i] == '克' ? '↓克' : '-'),
+                    : (_safeAt(r.keRelation, i) == '克' ? '↓克' : '-'),
                 size: 10,
-                color: r.keRelation[i] == '贼'
+                color: _safeAt(r.keRelation, i) == '贼'
                     ? const Color(0xFF1565C0)
-                    : (r.keRelation[i] == '克'
+                    : (_safeAt(r.keRelation, i) == '克'
                         ? const Color(0xFFC62828)
                         : t.withAlpha(90)),
               ),
@@ -381,7 +420,7 @@ class DaLiuRenResultView extends StatelessWidget {
           TableRow(children: [
             cell('六亲', size: 9.5, color: t.withAlpha(140)),
             for (final i in [3, 2, 1, 0])
-              cell(r.keLiuQin[i], size: 10, color: t.withAlpha(180)),
+              cell(_safeAt(r.keLiuQin, i), size: 10, color: t.withAlpha(180)),
           ]),
         ],
       ),
@@ -475,12 +514,12 @@ class DaLiuRenResultView extends StatelessWidget {
     final zhi = r.shiYong[i];
     final wx = _zhiWxMap[zhi] ?? '';
     final jiang = _jiangOf(r, zhi);
-    final dun = r.chuanDunGan.isNotEmpty ? r.chuanDunGan[i] : '';
+    final dun = _safeAt(r.chuanDunGan, i);
     return GestureDetector(
       onTap: () => _showZhiDetail(context, label, zhi,
           info: sub,
           general: DaLiuRenEngine.tianJiangOf(r, zhi),
-          liuQin: r.chuanLiuQin[i]),
+          liuQin: _safeAt(r.chuanLiuQin, i)),
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
         decoration: BoxDecoration(
@@ -524,7 +563,7 @@ class DaLiuRenResultView extends StatelessWidget {
                 color: t.withAlpha(16),
                 borderRadius: BorderRadius.circular(3),
               ),
-              child: Text(r.chuanLiuQin[i],
+              child: Text(_safeAt(r.chuanLiuQin, i),
                   style: TextStyle(fontSize: 10.5, color: t.withAlpha(180))),
             ),
           ]),
@@ -605,11 +644,11 @@ class DaLiuRenResultView extends StatelessWidget {
       final dayGanWx = const {
         '甲': '木', '乙': '木', '丙': '火', '丁': '火', '戊': '土',
         '己': '土', '庚': '金', '辛': '金', '壬': '水', '癸': '水',
-      }[dayGan]!;
+      }[dayGan] ?? '木';
       final zhiWx = const {
         '子': '水', '丑': '土', '寅': '木', '卯': '木', '辰': '土', '巳': '火',
         '午': '火', '未': '土', '申': '金', '酉': '金', '戌': '土', '亥': '水',
-      }[zhi]!;
+      }[zhi] ?? '土';
       final qin = liuQin ?? DaLiuRenEngine.liuQinOf(dayGan, zhi);
       final jiang = (general != null && general.isNotEmpty)
           ? general

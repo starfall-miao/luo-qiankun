@@ -98,7 +98,7 @@ class _PaipanPageState extends State<PaipanPage> with SingleTickerProviderStateM
       showHeader: !tp.immersiveMode,
       actions: [
         AppActionButton(
-          icon: tp.themeMode == ThemeMode.dark
+          icon: tp.isDarkMode
               ? Icons.light_mode_rounded
               : Icons.dark_mode_rounded,
           tooltip: '切换主题',
@@ -1626,7 +1626,7 @@ class _BaziPageState extends State<BaziPage> {
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: b.withAlpha(60)),
       ),
       child: Wrap(
@@ -1639,7 +1639,7 @@ class _BaziPageState extends State<BaziPage> {
             borderRadius: BorderRadius.circular(5),
             border: Border.all(color: t.withAlpha(20)),
           ),
-          child: Text(s, style: TextStyle(fontSize: 11, color: t.withAlpha(200))),
+          child: Text(s, style: TextStyle(fontSize: 12.5, color: t.withAlpha(200))),
         )).toList(),
       ),
     );
@@ -1698,18 +1698,18 @@ class _BaziPageState extends State<BaziPage> {
                 padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
                 decoration: BoxDecoration(
                   color: wc.withAlpha(15),
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: wc.withAlpha(40)),
                 ),
                 child: Column(
                   children: [
                     Text(e.key,
                         style: TextStyle(
-                            fontSize: 18, fontWeight: FontWeight.bold, color: wc)),
+                            fontSize: 19, fontWeight: FontWeight.bold, color: wc)),
                     const SizedBox(height: 2),
                     Text(e.value,
                         style: TextStyle(
-                            fontSize: 13,
+                            fontSize: 14.5,
                             fontWeight: FontWeight.w500,
                             color: sc)),
                   ],
@@ -1735,18 +1735,18 @@ class _BaziPageState extends State<BaziPage> {
             padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 14),
             decoration: BoxDecoration(
               color: Theme.of(context).colorScheme.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(12),
               border: Border.all(color: b.withAlpha(60)),
             ),
             child: Row(children: [
               const Icon(Icons.child_care_outlined, size: 16, color: Colors.teal),
               const SizedBox(width: 8),
-              Text('胎元：', style: TextStyle(fontSize: 13, color: t)),
+              Text('胎元：', style: TextStyle(fontSize: 14.5, color: t)),
               Text(_calcTaiYuan(r),
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.teal)),
+                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Colors.teal)),
               const SizedBox(width: 8),
               Text('（月柱顺推：干+1、支+3）',
-                  style: TextStyle(fontSize: 10, color: t.withAlpha(120))),
+                  style: TextStyle(fontSize: 11.5, color: t.withAlpha(120))),
             ]),
           ),
           const SizedBox(height: 12),
@@ -1758,15 +1758,15 @@ class _BaziPageState extends State<BaziPage> {
               padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 14),
               decoration: BoxDecoration(
                 color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: b.withAlpha(60)),
               ),
               child: Row(children: [
                 const Icon(Icons.block, size: 16, color: Colors.grey),
                 const SizedBox(width: 8),
-                Text('空亡：', style: TextStyle(fontSize: 13, color: t)),
+                Text('空亡：', style: TextStyle(fontSize: 14.5, color: t)),
                 Text(r.kongWang.join(' '),
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.grey)),
+                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Colors.grey)),
               ]),
             ),
             const SizedBox(height: 12),
@@ -1800,7 +1800,7 @@ class _BaziPageState extends State<BaziPage> {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
               color: Theme.of(context).colorScheme.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(12),
               border: Border.all(color: b.withAlpha(60)),
             ),
             child: Row(children: [
@@ -1809,7 +1809,7 @@ class _BaziPageState extends State<BaziPage> {
               Expanded(
                 child: Text(
                   _yueLingSiLing[r.monthZhu.diZhi] ?? '（当月资料待补）',
-                  style: const TextStyle(fontSize: 13, height: 1.5, color: Colors.brown),
+                  style: const TextStyle(fontSize: 14.5, height: 1.5, color: Colors.brown),
                 ),
               ),
             ]),
@@ -1884,7 +1884,7 @@ class _BaziPageState extends State<BaziPage> {
                               color: isCur
                                   ? p.withAlpha(22)
                                   : (Theme.of(context).colorScheme.surfaceContainerHighest),
-                              borderRadius: BorderRadius.circular(8),
+                              borderRadius: BorderRadius.circular(12),
                               border: Border.all(
                                   color: isCur ? p : ganColor.withAlpha(80),
                                   width: isCur ? 2 : 1),
@@ -1893,18 +1893,18 @@ class _BaziPageState extends State<BaziPage> {
                               children: [
                                 Text('${dy.startAge}岁',
                                     style: TextStyle(
-                                        fontSize: 11,
+                                        fontSize: 12.5,
                                         color: isCur ? p : t.withAlpha(150),
                                         fontWeight: isCur ? FontWeight.bold : FontWeight.normal)),
                                 const SizedBox(height: 2),
                                 Text(dy.ganZhi,
                                     style: TextStyle(
-                                        fontSize: 16,
+                                        fontSize: 17,
                                         fontWeight: FontWeight.bold,
                                         color: ganColor)),
                                 Text(isCur ? '● 当前运' : (dy.naYin ?? ''),
                                     style: TextStyle(
-                                        fontSize: 9,
+                                        fontSize: 11,
                                         color: isCur ? p : t.withAlpha(130))),
                               ],
                             ),
@@ -1933,16 +1933,16 @@ class _BaziPageState extends State<BaziPage> {
               padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
               decoration: BoxDecoration(
                 color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: b.withAlpha(60)),
               ),
               child: Row(children: [
                 const Icon(Icons.calendar_month_outlined, size: 18, color: Colors.deepOrange),
                 const SizedBox(width: 8),
-                Text('流年：', style: TextStyle(fontSize: 13, color: t)),
+                Text('流年：', style: TextStyle(fontSize: 14.5, color: t)),
                 Text(r.liuNian!,
                     style: TextStyle(
-                        fontSize: 18, fontWeight: FontWeight.bold, color: p)),
+                        fontSize: 19, fontWeight: FontWeight.bold, color: p)),
               ]),
             ),
             const SizedBox(height: 12),
@@ -1997,7 +1997,7 @@ class _BaziPageState extends State<BaziPage> {
         child: Column(
           children: [
             Text(label,
-                style: TextStyle(fontSize: 13, color: t.withAlpha(140))),
+                style: TextStyle(fontSize: 14.5, color: t.withAlpha(140))),
             const SizedBox(height: 6),
             // 天干 + 地支（可点击查看参考）
             Row(
@@ -2009,11 +2009,11 @@ class _BaziPageState extends State<BaziPage> {
                     padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                     decoration: BoxDecoration(
                       color: isRiZhu ? p.withAlpha(20) : t.withAlpha(10),
-                      borderRadius: BorderRadius.circular(4),
+                      borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(zhu.tianGan,
                         style: TextStyle(
-                            fontSize: 26,
+                            fontSize: 28,
                             fontWeight: FontWeight.w700,
                             color: isRiZhu ? p : t)),
                   ),
@@ -2024,7 +2024,7 @@ class _BaziPageState extends State<BaziPage> {
                     padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                     child: Text(zhu.diZhi,
                         style: TextStyle(
-                            fontSize: 26,
+                            fontSize: 28,
                             fontWeight: FontWeight.w700,
                             color: t)),
                   ),
@@ -2033,11 +2033,11 @@ class _BaziPageState extends State<BaziPage> {
             ),
             const SizedBox(height: 4),
             Text('${zhu.tianGan}${zhu.diZhi} · ${zhu.wuXing}',
-                style: TextStyle(fontSize: 13, color: t.withAlpha(170))),
+                style: TextStyle(fontSize: 14.5, color: t.withAlpha(170))),
             if (zhu.naYin != null) ...[
               const SizedBox(height: 2),
               Text('纳音 ${zhu.naYin}',
-                  style: TextStyle(fontSize: 12, color: t.withAlpha(140))),
+                  style: TextStyle(fontSize: 13.5, color: t.withAlpha(140))),
             ],
           ],
         ),

@@ -268,6 +268,10 @@ class _MainShellState extends State<MainShell> {
   void _onTabSelected(int index) {
     if (index == _currentIndex) return;
     HapticFeedback.selectionClick();
+    // 沉浸模式只隐藏导航，不隐藏切换能力；一旦切页就自动退出沉浸，
+    // 避免其它页面没有退出按钮而困住用户。
+    final tp = context.read<ThemeProvider>();
+    if (tp.immersiveMode) tp.setImmersiveMode(false);
     setState(() => _currentIndex = index);
   }
 
@@ -279,9 +283,21 @@ class _MainShellState extends State<MainShell> {
     final width = MediaQuery.sizeOf(context).width;
     final isDesktop = width >= 900;
 
-    return Focus(
+    return PopScope(
+      // 聚光灯引导期间拦截系统返回键，避免误退出应用
+      canPop: !_spotlightVisible,
+      child: Focus(
       autofocus: true,
       onKeyEvent: (node, event) {
+        if (_spotlightVisible) {
+          // 引导是模态层：数字快捷键不穿透；Esc 可跳过引导
+          if (event is KeyDownEvent &&
+              event.logicalKey == LogicalKeyboardKey.escape) {
+            _finishSpotlight();
+            return KeyEventResult.handled;
+          }
+          return KeyEventResult.ignored;
+        }
         if (event is KeyDownEvent) {
           // 正在输入文本（如数字起卦、日期/数字输入框）时，数字键必须交给
           // 输入框，不能在桌面端误触切换主 Tab。
@@ -341,6 +357,7 @@ class _MainShellState extends State<MainShell> {
               },
             ),
         ],
+      ),
       ),
     );
   }
@@ -480,14 +497,14 @@ class _MainShellState extends State<MainShell> {
                     expanded ? 12 : 8, 8, expanded ? 12 : 8, 14),
                 child: _SidebarButtonShell(
                   tooltip:
-                      tp.themeMode == ThemeMode.dark ? '浅色模式' : '深色模式',
+                      tp.isDarkMode ? '浅色模式' : '深色模式',
                   background: AppSurfaces.card(scheme),
                   onTap: () => tp.toggleTheme(),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Icon(
-                        tp.themeMode == ThemeMode.dark
+                        tp.isDarkMode
                             ? Icons.light_mode_rounded
                             : Icons.dark_mode_rounded,
                         size: 20,
@@ -496,7 +513,7 @@ class _MainShellState extends State<MainShell> {
                       if (expanded) ...[
                         const SizedBox(width: 8),
                         Text(
-                          tp.themeMode == ThemeMode.dark ? '浅色模式' : '深色模式',
+                          tp.isDarkMode ? '浅色模式' : '深色模式',
                           style: theme.textTheme.bodyMedium?.copyWith(
                             fontSize: 15,
                             color: scheme.onSurfaceVariant,

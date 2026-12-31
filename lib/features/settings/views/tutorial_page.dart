@@ -1,6 +1,7 @@
 // 落·乾坤 - 百宝箱：易学入门教程
 import '../../reference/data/liuren_reference_data.dart';
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../reference/data/liuyao_reference_data.dart';
 
 /// 入门教程页：周易 / 六爻 / 梅花 / 八字 + 速查卡片
@@ -9,6 +10,7 @@ class TutorialPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return DefaultTabController(
       length: 7,
       child: Scaffold(
@@ -17,6 +19,14 @@ class TutorialPage extends StatelessWidget {
           bottom: TabBar(
             isScrollable: true,
             tabAlignment: TabAlignment.start,
+            labelColor: scheme.primary,
+            unselectedLabelColor: scheme.onSurfaceVariant,
+            indicatorColor: scheme.primary,
+            dividerColor: Colors.transparent,
+            labelStyle: const TextStyle(
+                fontSize: 15, fontWeight: FontWeight.w600),
+            unselectedLabelStyle: const TextStyle(
+                fontSize: 15, fontWeight: FontWeight.w400),
             tabs: const [
               Tab(text: '周易'),
               Tab(text: '六爻'),
@@ -54,10 +64,10 @@ class _H extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = Theme.of(context).colorScheme.primary;
     return Padding(
-      padding: const EdgeInsets.only(top: 14, bottom: 6),
+      padding: const EdgeInsets.only(top: 20, bottom: 8),
       child: Text(text,
           style: TextStyle(
-              fontSize: 16, fontWeight: FontWeight.bold, color: p)),
+              fontSize: 20, fontWeight: FontWeight.w600, color: p)),
     );
   }
 }
@@ -70,9 +80,9 @@ class _S extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context).colorScheme.onSurface;
     return Padding(
-      padding: const EdgeInsets.only(top: 10, bottom: 4),
+      padding: const EdgeInsets.only(top: 14, bottom: 6),
       child: Text(text,
-          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t)),
+          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: t)),
     );
   }
 }
@@ -83,11 +93,11 @@ class _P extends StatelessWidget {
   const _P(this.text);
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context).colorScheme.onSurface.withAlpha(200);
+    final t = Theme.of(context).colorScheme.onSurface.withAlpha(210);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.only(bottom: 8),
       child: Text(text,
-          style: TextStyle(fontSize: 13, height: 1.7, color: t)),
+          style: TextStyle(fontSize: 15, height: 1.65, color: t)),
     );
   }
 }
@@ -102,12 +112,11 @@ class _LuoLuoCard extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(12),
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: scheme.primary.withAlpha(12),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: scheme.primary.withAlpha(50), width: 1.2),
+        color: AppSurfaces.card(scheme),
+        borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -117,27 +126,27 @@ class _LuoLuoCard extends StatelessWidget {
             height: 40,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: scheme.primary.withAlpha(25),
+              color: scheme.primary.withAlpha(22),
               shape: BoxShape.circle,
             ),
-            child: Text(mood, style: const TextStyle(fontSize: 20)),
+            child: Text(mood, style: const TextStyle(fontSize: 22)),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text('落落说：',
                     style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
                         color: scheme.primary)),
                 const SizedBox(height: 3),
                 Text(text,
                     style: TextStyle(
-                        fontSize: 12.5,
-                        height: 1.7,
-                        color: scheme.onSurface.withAlpha(210))),
+                        fontSize: 15,
+                        height: 1.65,
+                        color: scheme.onSurface.withAlpha(215))),
               ],
             ),
           ),
@@ -160,21 +169,23 @@ class _Tip extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.symmetric(vertical: 6),
-      padding: const EdgeInsets.all(10),
+      margin: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: color.withAlpha(20),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: color.withAlpha(60)),
+        color: color.withAlpha(18),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 18, color: color),
-          const SizedBox(width: 8),
+          Icon(icon, size: 20, color: color),
+          const SizedBox(width: 10),
           Expanded(
             child: Text(text,
-                style: TextStyle(fontSize: 12.5, height: 1.6, color: scheme.onSurface.withAlpha(200))),
+                style: TextStyle(
+                    fontSize: 14,
+                    height: 1.6,
+                    color: scheme.onSurface.withAlpha(210))),
           ),
         ],
       ),
@@ -190,28 +201,39 @@ class _Step extends StatelessWidget {
   const _Step(this.n, this.title, this.desc);
   @override
   Widget build(BuildContext context) {
-    final p = Theme.of(context).colorScheme.primary;
-    final t = Theme.of(context).colorScheme.onSurface.withAlpha(200);
+    final scheme = Theme.of(context).colorScheme;
+    final p = scheme.primary;
+    final t = scheme.onSurface.withAlpha(210);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: 10),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            width: 22, height: 22,
+            width: 26,
+            height: 26,
             alignment: Alignment.center,
             decoration: BoxDecoration(color: p, shape: BoxShape.circle),
             child: Text('$n',
-                style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
+                style: TextStyle(
+                    color: scheme.onPrimary,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600)),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: t)),
+                Text(title,
+                    style: TextStyle(
+                        fontSize: 15, fontWeight: FontWeight.w600, color: t)),
                 const SizedBox(height: 2),
-                Text(desc, style: TextStyle(fontSize: 12.5, height: 1.6, color: t.withAlpha(160))),
+                Text(desc,
+                    style: TextStyle(
+                        fontSize: 14,
+                        height: 1.6,
+                        color: scheme.onSurface.withAlpha(180))),
               ],
             ),
           ),
@@ -229,10 +251,10 @@ class _ScrollBody extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(builder: (ctx, c) {
       return SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 36),
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 640),
+            constraints: const BoxConstraints(maxWidth: 680),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),
           ),
         ),
@@ -247,28 +269,37 @@ class _KVTable extends StatelessWidget {
   const _KVTable(this.data);
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context).colorScheme.onSurface.withAlpha(200);
-    final b = Theme.of(context).colorScheme.outlineVariant;
+    final scheme = Theme.of(context).colorScheme;
+    final b = scheme.outlineVariant;
     return Container(
-      margin: const EdgeInsets.symmetric(vertical: 6),
+      margin: const EdgeInsets.symmetric(vertical: 8),
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: b.withAlpha(80)),
+        color: AppSurfaces.card(scheme),
+        borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
         children: data.entries.map((e) => Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(
             border: Border(
-              bottom: BorderSide(color: b.withAlpha(60), width: 0.5),
+              bottom: BorderSide(color: b.withAlpha(80), width: 0.5),
             ),
           ),
           child: Row(
             children: [
-              SizedBox(width: 80, child: Text(e.key,
-                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: t))),
-              Expanded(child: Text(e.value,
-                  style: TextStyle(fontSize: 12.5, color: t.withAlpha(160)))),
+              SizedBox(
+                  width: 96,
+                  child: Text(e.key,
+                      style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          color: scheme.onSurface))),
+              Expanded(
+                  child: Text(e.value,
+                      style: TextStyle(
+                          fontSize: 15,
+                          color: scheme.onSurfaceVariant))),
             ],
           ),
         )).toList(),
@@ -285,30 +316,34 @@ class _WxCard extends StatelessWidget {
   const _WxCard(this.wx, this.color, this.content);
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context).colorScheme.onSurface.withAlpha(200);
+    final scheme = Theme.of(context).colorScheme;
     return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.all(12),
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: color.withAlpha(18),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: color.withAlpha(60)),
+        color: color.withAlpha(16),
+        borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
             Container(
-              width: 18, height: 18,
+              width: 20,
+              height: 20,
               decoration: BoxDecoration(color: color, shape: BoxShape.circle),
             ),
             const SizedBox(width: 8),
             Text(wx,
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: color)),
+                style: TextStyle(
+                    fontSize: 17, fontWeight: FontWeight.w600, color: color)),
           ]),
           const SizedBox(height: 6),
           Text(content,
-              style: TextStyle(fontSize: 12.5, height: 1.6, color: t)),
+              style: TextStyle(
+                  fontSize: 15,
+                  height: 1.6,
+                  color: scheme.onSurface.withAlpha(215))),
         ],
       ),
     );
@@ -545,29 +580,39 @@ class _LiuYaoTab extends StatelessWidget {
 
       // ── 六神详解（合并自参考资料） ──
       const _H('🐉 六神详解'),
-      ...liuShenList.map((s) => Container(
-        margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(
-          color: Color(int.parse(s.colorHex.replaceFirst('#', '0xFF'))).withAlpha(14),
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-              color: Color(int.parse(s.colorHex.replaceFirst('#', '0xFF'))).withAlpha(60)),
-        ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Text(s.name,
-                style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 13,
-                    color: Color(int.parse(s.colorHex.replaceFirst('#', '0xFF'))))),
-            const SizedBox(width: 8),
-            Text('${s.wuXing} · ${s.season}', style: const TextStyle(fontSize: 11, color: Colors.grey)),
-          ]),
-          const SizedBox(height: 3),
-          Text(s.meaning, style: const TextStyle(fontSize: 12, height: 1.5)),
-        ]),
-      )),
+      ...liuShenList.map((s) {
+        final c = Color(int.parse(s.colorHex.replaceFirst('#', '0xFF')));
+        return Container(
+          margin: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: c.withAlpha(14),
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(children: [
+                  Text(s.name,
+                      style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 15,
+                          color: c)),
+                  const SizedBox(width: 8),
+                  Text('${s.wuXing} · ${s.season}',
+                      style: TextStyle(
+                          fontSize: 13,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                ]),
+                const SizedBox(height: 4),
+                Text(s.meaning,
+                    style: TextStyle(
+                        fontSize: 15,
+                        height: 1.6,
+                        color: Theme.of(context).colorScheme.onSurface)),
+              ]),
+        );
+      }),
     ]);
   }
 }

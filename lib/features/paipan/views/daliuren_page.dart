@@ -37,6 +37,8 @@ class _DaLiuRenPageState extends State<DaLiuRenPage> {
   int _hour = 0;
   int _dayGan = 0; // 甲
   int _dayZhi = 0; // 子
+  /// 用户是否手动改过日干支（改过则以手动值为准，不再被日期覆盖）
+  bool _dayManual = false;
   /// 子时归属：true=晚子（23-24，日柱用次日），false=早子（0-1，当日）
   bool _lateZi = true;
   static const _ganCN = ['甲','乙','丙','丁','戊','己','庚','辛','壬','癸'];
@@ -69,6 +71,7 @@ class _DaLiuRenPageState extends State<DaLiuRenPage> {
       if (_dayGan < 0) _dayGan = 0;
       _dayZhi = daliurenZhi.indexOf(zhi);
       if (_dayZhi < 0) _dayZhi = 0;
+      _dayManual = false;
     });
   }
 
@@ -95,6 +98,7 @@ class _DaLiuRenPageState extends State<DaLiuRenPage> {
       if (_dayGan < 0) _dayGan = 0;
       _dayZhi = daliurenZhi.indexOf(zhi);
       if (_dayZhi < 0) _dayZhi = 0;
+      _dayManual = false;
     });
   }
 
@@ -110,28 +114,34 @@ class _DaLiuRenPageState extends State<DaLiuRenPage> {
     final monthGz = monthGanZhiFromTyme(solar);
     final monthZhi = monthGz.length > 1 ? monthGz[1] : '';
     final monthZhiIdx = daliurenZhi.indexOf(monthZhi);
-    // 日干支：手动选日期时以所选日为准；晚子换日时用次日
-    final daySolar =
-        useNextDay ? tyme.SolarDay.fromYmd(_year, _month, _day).next(1)
-                   : tyme.SolarDay.fromYmd(_year, _month, _day);
-    final gz = dayGanZhiFromTyme(daySolar);
-    final g = _ganCN.indexOf(gz.isNotEmpty ? gz[0] : '甲');
-    final zh = daliurenZhi.indexOf(gz.length > 1 ? gz[1] : '子');
+    // 日干支：默认随所选日期自动计算；用户手动改过日干/日支时以手动值为准
+    var dayGanIdx = _dayGan;
+    var dayZhiIdx = _dayZhi;
+    if (!_dayManual) {
+      final daySolar =
+          useNextDay ? tyme.SolarDay.fromYmd(_year, _month, _day).next(1)
+                     : tyme.SolarDay.fromYmd(_year, _month, _day);
+      final gz = dayGanZhiFromTyme(daySolar);
+      final g = _ganCN.indexOf(gz.isNotEmpty ? gz[0] : '甲');
+      final zh = daliurenZhi.indexOf(gz.length > 1 ? gz[1] : '子');
+      dayGanIdx = g >= 0 ? g : 0;
+      dayZhiIdx = zh >= 0 ? zh : 0;
+    }
     setState(() {
-      _dayGan = g >= 0 ? g : 0;
-      _dayZhi = zh >= 0 ? zh : 0;
+      _dayGan = dayGanIdx;
+      _dayZhi = dayZhiIdx;
       // 四柱：年/月柱取起课日的节气干支，时柱按五鼠遁
       final scd = solar.getSixtyCycleDay();
       _result = DaLiuRenEngine.byHour(
         _hour, date.month,
-        dayGan: _ganCN[_dayGan],
-        dayZhi: daliurenZhi[_dayZhi],
+        dayGan: _ganCN[dayGanIdx],
+        dayZhi: daliurenZhi[dayZhiIdx],
         monthZhiIdx: monthZhiIdx >= 0 ? monthZhiIdx : null,
         yueJiangIdx: yueJiangIdx,
         yearGanZhi: scd.getYear().getName(),
         monthGanZhi: scd.getMonth().getName(),
         hourGanZhi: DaLiuRenEngine.hourGanZhiOf(
-            '${_ganCN[_dayGan]}${daliurenZhi[_dayZhi]}', _hour),
+            '${_ganCN[dayGanIdx]}${daliurenZhi[dayZhiIdx]}', _hour),
       );
     });
   }
@@ -210,7 +220,10 @@ class _DaLiuRenPageState extends State<DaLiuRenPage> {
             return ChoiceChip(
               label: Text(_ganCN[i], style: TextStyle(fontSize: 11, color: sel ? onPrimary : t)),
               selected: sel,
-              onSelected: (_) => setState(() => _dayGan = i),
+              onSelected: (_) => setState(() {
+                _dayGan = i;
+                _dayManual = true;
+              }),
               selectedColor: p,
               backgroundColor: bg,
               side: BorderSide.none,
@@ -228,7 +241,10 @@ class _DaLiuRenPageState extends State<DaLiuRenPage> {
             return ChoiceChip(
               label: Text(daliurenZhi[i], style: TextStyle(fontSize: 11, color: sel ? onPrimary : t)),
               selected: sel,
-              onSelected: (_) => setState(() => _dayZhi = i),
+              onSelected: (_) => setState(() {
+                _dayZhi = i;
+                _dayManual = true;
+              }),
               selectedColor: p,
               backgroundColor: bg,
               side: BorderSide.none,
@@ -251,6 +267,7 @@ class _DaLiuRenPageState extends State<DaLiuRenPage> {
               selected: sel,
               onSelected: (_) => setState(() {
                 _month = i + 1;
+                _dayManual = false;
                 // 切月时把超出的日收敛到该月末（如 2 月无 31 日），
                 // 否则 DateTime 会静默进位到下月，界面显示与实际排盘日期不符
                 final lastDay = DateTime(_year, _month + 1, 0).day;

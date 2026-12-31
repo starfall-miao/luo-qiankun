@@ -1,7 +1,10 @@
 // 落·乾坤 - 数据管理页（卦例管理 / 设置恢复）
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/theme/app_theme.dart';
+import '../../../core/ui/app_ui.dart';
 import '../../cases/providers/case_provider.dart';
 import '../settings_provider.dart';
 
@@ -31,61 +34,117 @@ class _DataManagementPageState extends State<DataManagementPage> {
     return Scaffold(
       appBar: AppBar(title: const Text('数据管理')),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 40),
         children: [
-          _card(scheme, [
-            _titleRow(scheme, '📊 卦例数据', '共 ${cases.length} 条 · ${days.length} 天'),
-            const SizedBox(height: 8),
-            // 按天统计
-            ...days.take(14).map((d) => Padding(
-              padding: const EdgeInsets.symmetric(vertical: 2),
-              child: Row(children: [
-                Text(d, style: TextStyle(fontSize: 12, color: scheme.onSurface.withAlpha(170))),
-                const Spacer(),
-                Text('${byDay[d]} 条', style: TextStyle(fontSize: 12, color: scheme.primary)),
-              ]),
-            )),
-          ]),
-          const SizedBox(height: 12),
-          _card(scheme, [
-            _titleRow(scheme, '🗑️ 清空卦例', '删除全部卦例数据（本地）'),
-            const SizedBox(height: 8),
-            FilledButton.tonalIcon(
-              onPressed: cases.isEmpty ? null : () => _confirmClearAll(cp),
-              icon: const Icon(Icons.delete_forever, size: 18),
-              label: const Text('清空全部卦例'),
-              style: FilledButton.styleFrom(backgroundColor: scheme.errorContainer),
+          SectionCard(
+            radius: AppRadii.md,
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _titleRow(scheme, '📊 卦例数据',
+                    '共 ${cases.length} 条 · ${days.length} 天'),
+                const SizedBox(height: 10),
+                // 按天统计
+                ...days.take(14).map((d) => Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              d,
+                              style: TextStyle(
+                                fontSize: 15,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            '${byDay[d]} 条',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                              color: scheme.primary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    )),
+              ],
             ),
-          ]),
+          ),
           const SizedBox(height: 12),
-          _card(scheme, [
-            _titleRow(scheme, '⚙️ 设置管理', '恢复默认设置（不影响卦例与用户画像）'),
-            const SizedBox(height: 8),
-            FilledButton.tonalIcon(
-              onPressed: () => _confirmResetSettings(sp),
-              icon: const Icon(Icons.restart_alt, size: 18),
-              label: const Text('恢复默认设置'),
+          SectionCard(
+            radius: AppRadii.md,
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _titleRow(scheme, '🗑️ 清空卦例', '删除全部卦例数据（本地）'),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.tonalIcon(
+                    onPressed: cases.isEmpty ? null : () => _confirmClearAll(cp),
+                    icon: const Icon(Icons.delete_forever, size: 20),
+                    label: const Text('清空全部卦例'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: scheme.errorContainer,
+                      foregroundColor: scheme.onErrorContainer,
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ]),
+          ),
+          const SizedBox(height: 12),
+          SectionCard(
+            radius: AppRadii.md,
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _titleRow(
+                    scheme, '⚙️ 设置管理', '恢复默认设置（不影响卦例与用户画像）'),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.tonalIcon(
+                    onPressed: () => _confirmResetSettings(sp),
+                    icon: const Icon(Icons.restart_alt, size: 20),
+                    label: const Text('恢复默认设置'),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
   }
 
-  Widget _card(ColorScheme scheme, List<Widget> children) {
-    return Card(
-      elevation: 0,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children)),
-    );
-  }
-
   Widget _titleRow(ColorScheme scheme, String title, String sub) {
-    return Row(children: [
-      Text(title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: scheme.onSurface)),
-      const Spacer(),
-      Text(sub, style: TextStyle(fontSize: 11, color: scheme.onSurface.withAlpha(130))),
-    ]);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: TextStyle(
+            fontSize: 17,
+            fontWeight: FontWeight.w600,
+            color: scheme.onSurface,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          sub,
+          style: TextStyle(
+            fontSize: 13,
+            color: scheme.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
   }
 
   Future<void> _confirmClearAll(CaseProvider cp) async {
@@ -97,7 +156,10 @@ class _DataManagementPageState extends State<DataManagementPage> {
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('取消')),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Colors.red.shade300),
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(ctx).colorScheme.error,
+              foregroundColor: Theme.of(ctx).colorScheme.onError,
+            ),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('清空'),
           ),
