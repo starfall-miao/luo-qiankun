@@ -1131,7 +1131,7 @@ class _UpdatePageState extends State<UpdatePage> {
               if (asset == null && !isIOS) ...<Widget>[
                 const SizedBox(height: 8),
                 Text(
-                  result?.unavailableReason ?? '未找到适用于当前平台的安装包。',
+                  result.unavailableReason ?? '未找到适用于当前平台的安装包。',
                   style: TextStyle(
                     fontSize: 12.5,
                     height: 1.45,
