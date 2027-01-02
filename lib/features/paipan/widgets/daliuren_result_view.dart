@@ -3,10 +3,12 @@
 // 从 daliuren_page.dart 抽取：只负责盘面内容（四柱 / 三传四课 / 天地盘 /
 // 神煞 / 事态推演 / 断课提示 / 地支详解弹窗），不包含外层卡片与标题行。
 // 标题与信息标签条由调用方用 result_common.dart 的 ResultHeader / ResultInfoWrap 提供。
+// 盘面平铺在页面背景上：各小节用 ResultSection + 细分隔线分段，不用卡片/圆角块。
 
 import 'package:flutter/material.dart';
 
 import '../engines/daliuren_engine.dart';
+import 'result_common.dart';
 
 const daliurenZhiDetail = {
   '子': ('水', '北方', '聪明流动，藏癸水', '孩童、妇女、水性人；利智谋财帛', '利财智，防暗耗'),
@@ -122,170 +124,196 @@ class DaLiuRenResultView extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final p = scheme.primary;
     final t = scheme.onSurface;
-    final bg = scheme.surfaceContainerHighest;
     final b = scheme.outlineVariant;
     if (!isDaLiuRenResultComplete(result)) {
       // 旧版/精简数据：避免直接索引缺失的天地盘/四课/三传字段导致 RangeError
-      return Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: b.withAlpha(80)),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              '盘面数据不完整',
-              style: TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w600,
-                color: t,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              '该卦例由旧版本保存，缺少天地盘/四课/三传等字段，无法渲染完整盘面。'
-              '仍可在详情中查看卦例基本信息与断语，或重新排盘。',
-              style: TextStyle(
-                fontSize: 15,
-                height: 1.5,
-                color: scheme.onSurfaceVariant,
-              ),
-            ),
-          ],
+      return ResultSection(
+        title: '盘面数据不完整',
+        showDivider: false,
+        child: Text(
+          '该卦例由旧版本保存，缺少天地盘/四课/三传等字段，无法渲染完整盘面。'
+          '仍可在详情中查看卦例基本信息与断语，或重新排盘。',
+          style: TextStyle(
+            fontSize: 14,
+            height: 1.5,
+            color: scheme.onSurfaceVariant,
+          ),
         ),
       );
     }
-    return _buildChart(context, p, t, bg, b);
+    return _buildChart(context, p, t, b);
   }
 
-  /// 盘面主体：四柱 → 三传/四课两表 → 天地盘十筕盘 → 神煞 → 事态推演 → 断课提示
-  Widget _buildChart(BuildContext context, Color p, Color t, Color bg, Color b) {
+  /// 盘面主体：四柱 → 三传/四课两表 → 天地盘十宫盘 → 神煞 → 事态推演 → 断课提示
+  Widget _buildChart(BuildContext context, Color p, Color t, Color b) {
     final r = result;
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      // ── 四柱 ──
-      _infoCard(bg, b, children: [
-        Row(
-          children: [
-            for (final e in [
-              ('年柱', r.siZhu.isNotEmpty ? r.siZhu[0] : '—'),
-              ('月柱', r.siZhu.length > 1 ? r.siZhu[1] : '—'),
-              ('日柱', r.siZhu.length > 2 ? r.siZhu[2] : '—'),
-              ('时柱', r.siZhu.length > 3 ? r.siZhu[3] : '—'),
-            ])
-              Expanded(
-                child: Column(children: [
-                  Text(e.$1,
-                      style: TextStyle(fontSize: 11.5, color: t.withAlpha(120))),
-                  const SizedBox(height: 1),
-                  Text(e.$2,
-                      style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: t.withAlpha(230))),
-                ]),
-              ),
-          ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // ── 四柱（平铺四列，无背景无圆角）──
+        ResultSection(
+          title: '四柱',
+          child: Row(
+            children: [
+              for (final e in [
+                ('年柱', r.siZhu.isNotEmpty ? r.siZhu[0] : '—'),
+                ('月柱', r.siZhu.length > 1 ? r.siZhu[1] : '—'),
+                ('日柱', r.siZhu.length > 2 ? r.siZhu[2] : '—'),
+                ('时柱', r.siZhu.length > 3 ? r.siZhu[3] : '—'),
+              ])
+                Expanded(
+                  child: Column(
+                    children: [
+                      Text(e.$1,
+                          style: TextStyle(
+                              fontSize: 11.5, color: t.withAlpha(120))),
+                      const SizedBox(height: 1),
+                      Text(e.$2,
+                          style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                              color: t.withAlpha(230))),
+                    ],
+                  ),
+                ),
+            ],
+          ),
         ),
-      ]),
-      const SizedBox(height: 10),
 
-      // ── 三传表 + 四课表（并排） ──
-      LayoutBuilder(builder: (ctx, c) {
-        final wide = c.maxWidth >= 420;
-        final chuanTable = _chuanTable(r, p, t, b);
-        final keTable = _keTable(r, p, t, b);
-        if (wide) {
-          return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Expanded(child: chuanTable),
-            const SizedBox(width: 8),
-            Expanded(child: keTable),
-          ]);
-        }
-        return Column(children: [
-          chuanTable,
-          const SizedBox(height: 8),
-          keTable,
-        ]);
-      }),
-      if (r.quChuanNote.isNotEmpty) ...[
-        const SizedBox(height: 6),
-        Center(
-          child: Text(r.quChuanNote,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                  fontSize: 12,
-                  fontStyle: FontStyle.italic,
-                  height: 1.5,
-                  color: t.withAlpha(150))),
+        // ── 三传表 + 四课表（宽屏并排 / 窄屏竖排）──
+        ResultSection(
+          title: '三传 · 四课',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              LayoutBuilder(builder: (ctx, c) {
+                final wide = c.maxWidth >= 420;
+                final chuanTable = _chuanTable(r, p, t, b);
+                final keTable = _keTable(r, p, t, b);
+                if (wide) {
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: chuanTable),
+                      const SizedBox(width: 8),
+                      Expanded(child: keTable),
+                    ],
+                  );
+                }
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    chuanTable,
+                    const SizedBox(height: 8),
+                    keTable,
+                  ],
+                );
+              }),
+              if (r.quChuanNote.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Center(
+                  child: Text(r.quChuanNote,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                          fontSize: 12,
+                          fontStyle: FontStyle.italic,
+                          height: 1.5,
+                          color: t.withAlpha(150))),
+                ),
+              ],
+            ],
+          ),
+        ),
+
+        // ── 天地盘（图表本身保留方格细边框，去外层卡片框）──
+        ResultSection(
+          title: '天地盘',
+          child: Center(child: _shiPan(r, p, t, b)),
+        ),
+
+        // ── 神煞 / 传间关系 / 贵人布将 ──
+        ResultSection(
+          title: '神煞与传间',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (r.shenSha.isNotEmpty)
+                ResultKvRow(label: '神煞', value: r.shenSha.join('　')),
+              if (r.chuanRelation.length >= 2)
+                ResultKvRow(
+                  label: '传间关系',
+                  value:
+                      '初→中：${r.chuanRelation[0]}　中→末：${r.chuanRelation[1]}',
+                ),
+              ResultKvRow(
+                label: '贵人布将',
+                value:
+                    '贵人临地盘${r.guiRenGong}位（${_isYangGong(r.guiRenGong) ? '阳位→顺布' : '阴位→逆布'}）',
+              ),
+            ],
+          ),
+        ),
+
+        // ── 事态推演（平铺三列，列间细竖线）──
+        ResultSection(
+          title: '事态推演',
+          subtitle: '初传=起因 · 中传=发展 · 末传=归宿',
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var i = 0; i < 3; i++) ...[
+                Expanded(
+                  child: _chuanStage(
+                    context,
+                    r,
+                    ['初传', '中传', '末传'][i],
+                    ['起因·现状', '发展·过程', '结果·归宿'][i],
+                    i,
+                    p,
+                    t,
+                  ),
+                ),
+                if (i < 2)
+                  Container(
+                    width: 1,
+                    height: 66,
+                    color: b.withAlpha(70),
+                  ),
+              ],
+            ],
+          ),
+        ),
+
+        // ── 断课提示 ──
+        ResultSection(
+          title: '断课提示',
+          subtitle: '规则化要点，仅供参考',
+          showDivider: false,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final hint in daliurenDuanKeHints(r))
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 3),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('· ', style: TextStyle(fontSize: 13, color: p)),
+                      Expanded(
+                        child: Text(hint,
+                            style: TextStyle(
+                                fontSize: 12.5,
+                                height: 1.6,
+                                color: t.withAlpha(190))),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
         ),
       ],
-      const SizedBox(height: 10),
-
-      // ── 天地盘 ──
-      Center(
-        child: Text('天 地 盘',
-            style: TextStyle(
-                fontSize: 12.5,
-                letterSpacing: 4,
-                fontWeight: FontWeight.bold,
-                color: t.withAlpha(160))),
-      ),
-      const SizedBox(height: 4),
-      Center(child: _shiPan(r, p, t, b)),
-      const SizedBox(height: 10),
-
-      // ── 神煞 / 三传关系 ──
-      _infoCard(bg, b, children: [
-        if (r.shenSha.isNotEmpty)
-          _infoLine('神煞', r.shenSha.join('　'), t),
-        if (r.chuanRelation.length >= 2)
-          _infoLine('传间关系',
-              '初→中：${r.chuanRelation[0]}　中→末：${r.chuanRelation[1]}', t),
-        _infoLine('贵人布将',
-            '贵人临地盘${r.guiRenGong}位（${_isYangGong(r.guiRenGong) ? '阳位→顺布' : '阴位→逆布'}）', t),
-      ]),
-      const SizedBox(height: 10),
-
-      // ── 事态推演 ──
-      _sectionTitle('事态推演', '初传=起因 · 中传=发展 · 末传=归宿', p, t),
-      Row(children: [
-        for (var i = 0; i < 3; i++) ...[
-          Expanded(
-            child: _chuanStage(
-              context,
-              r,
-              ['初传', '中传', '末传'][i],
-              ['起因·现状', '发展·过程', '结果·归宿'][i],
-              i,
-              p, t, bg, b,
-            ),
-          ),
-          if (i < 2) const SizedBox(width: 6),
-        ],
-      ]),
-      const SizedBox(height: 10),
-
-      // ── 断课提示 ──
-      _sectionTitle('断课提示', '规则化要点，仅供参考', p, t),
-      _infoCard(bg, b, children: [
-        for (final hint in daliurenDuanKeHints(r))
-          Padding(
-            padding: const EdgeInsets.only(bottom: 3),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('· ', style: TextStyle(fontSize: 13, color: p)),
-              Expanded(
-                child: Text(hint,
-                    style: TextStyle(
-                        fontSize: 12.5, height: 1.6, color: t.withAlpha(190))),
-              ),
-            ]),
-          ),
-      ]),
-    ]);
+    );
   }
 
   /// 三传表：六亲 / 三传（含遁干）/ 天将
@@ -306,41 +334,35 @@ class DaLiuRenResultView extends StatelessWidget {
       );
     }
 
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: b.withAlpha(90)),
-      ),
-      child: Table(
-        border: TableBorder.all(color: b.withAlpha(60), width: 0.5),
-        columnWidths: const {
-          0: FixedColumnWidth(26),
-          1: FlexColumnWidth(1.1),
-          2: FlexColumnWidth(1),
-          3: FlexColumnWidth(0.9),
-        },
-        children: [
-          TableRow(
-            decoration: BoxDecoration(color: b.withAlpha(30)),
-            children: [
-              cell('', size: 10),
-              cell('六亲', size: 10, color: t.withAlpha(140)),
-              cell('三传', size: 10, color: t.withAlpha(140)),
-              cell('天将', size: 10, color: t.withAlpha(140)),
-            ],
-          ),
-          for (var i = 0; i < 3; i++)
-            TableRow(children: [
-              cell(['初', '中', '末'][i], bold: true, size: 11, color: p),
-              cell(_safeAt(r.chuanLiuQin, i), size: 11),
-              cell(
-                  '${r.shiYong[i]}'
-                  '${_safeAt(r.chuanDunGan, i) != '空' && _safeAt(r.chuanDunGan, i).isNotEmpty ? '(${_safeAt(r.chuanDunGan, i)})' : ''}',
-                  bold: true, size: 14, color: t.withAlpha(230)),
-              cell(_jiangOf(r, r.shiYong[i]), size: 11, color: p),
-            ]),
-        ],
-      ),
+    return Table(
+      border: TableBorder.all(color: b.withAlpha(60), width: 0.5),
+      columnWidths: const {
+        0: FixedColumnWidth(26),
+        1: FlexColumnWidth(1.1),
+        2: FlexColumnWidth(1),
+        3: FlexColumnWidth(0.9),
+      },
+      children: [
+        TableRow(
+          decoration: BoxDecoration(color: b.withAlpha(30)),
+          children: [
+            cell('', size: 10),
+            cell('六亲', size: 10, color: t.withAlpha(140)),
+            cell('三传', size: 10, color: t.withAlpha(140)),
+            cell('天将', size: 10, color: t.withAlpha(140)),
+          ],
+        ),
+        for (var i = 0; i < 3; i++)
+          TableRow(children: [
+            cell(['初', '中', '末'][i], bold: true, size: 11, color: p),
+            cell(_safeAt(r.chuanLiuQin, i), size: 11),
+            cell(
+                '${r.shiYong[i]}'
+                '${_safeAt(r.chuanDunGan, i) != '空' && _safeAt(r.chuanDunGan, i).isNotEmpty ? '(${_safeAt(r.chuanDunGan, i)})' : ''}',
+                bold: true, size: 14, color: t.withAlpha(230)),
+            cell(_jiangOf(r, r.shiYong[i]), size: 11, color: p),
+          ]),
+      ],
     );
   }
 
@@ -362,68 +384,62 @@ class DaLiuRenResultView extends StatelessWidget {
       );
     }
 
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: b.withAlpha(90)),
-      ),
-      child: Table(
-        border: TableBorder.all(color: b.withAlpha(60), width: 0.5),
-        columnWidths: const {
-          0: FixedColumnWidth(26),
-          1: FlexColumnWidth(1),
-          2: FlexColumnWidth(1),
-          3: FlexColumnWidth(1),
-          4: FlexColumnWidth(1),
-        },
-        children: [
-          TableRow(
-            decoration: BoxDecoration(color: b.withAlpha(30)),
-            children: [
-              cell('', size: 10),
-              cell('四课', size: 10, color: t.withAlpha(140)),
-              cell('三课', size: 10, color: t.withAlpha(140)),
-              cell('二课', size: 10, color: t.withAlpha(140)),
-              cell('一课', size: 10, color: t.withAlpha(140)),
-            ],
-          ),
-          TableRow(children: [
-            cell('天将', size: 10, color: t.withAlpha(140)),
-            for (final i in [3, 2, 1, 0])
-              cell(_jiangOf(r, r.siKeShang[i]), size: 11, color: p),
-          ]),
-          TableRow(children: [
-            cell('上神', size: 10, color: t.withAlpha(140)),
-            for (final i in [3, 2, 1, 0])
-              cell(r.siKeShang[i], bold: true, size: 14, color: t.withAlpha(230)),
-          ]),
-          TableRow(children: [
-            cell('下神', size: 10, color: t.withAlpha(140)),
-            for (final i in [3, 2, 1, 0])
-              cell(r.siKeXia[i], bold: true, size: 12),
-          ]),
-          TableRow(children: [
-            cell('克', size: 10, color: t.withAlpha(140)),
-            for (final i in [3, 2, 1, 0])
-              cell(
-                _safeAt(r.keRelation, i) == '贼'
-                    ? '↑贼'
-                    : (_safeAt(r.keRelation, i) == '克' ? '↓克' : '-'),
-                size: 10,
-                color: _safeAt(r.keRelation, i) == '贼'
-                    ? const Color(0xFF1565C0)
-                    : (_safeAt(r.keRelation, i) == '克'
-                        ? const Color(0xFFC62828)
-                        : t.withAlpha(90)),
-              ),
-          ]),
-          TableRow(children: [
-            cell('六亲', size: 9.5, color: t.withAlpha(140)),
-            for (final i in [3, 2, 1, 0])
-              cell(_safeAt(r.keLiuQin, i), size: 10, color: t.withAlpha(180)),
-          ]),
-        ],
-      ),
+    return Table(
+      border: TableBorder.all(color: b.withAlpha(60), width: 0.5),
+      columnWidths: const {
+        0: FixedColumnWidth(26),
+        1: FlexColumnWidth(1),
+        2: FlexColumnWidth(1),
+        3: FlexColumnWidth(1),
+        4: FlexColumnWidth(1),
+      },
+      children: [
+        TableRow(
+          decoration: BoxDecoration(color: b.withAlpha(30)),
+          children: [
+            cell('', size: 10),
+            cell('四课', size: 10, color: t.withAlpha(140)),
+            cell('三课', size: 10, color: t.withAlpha(140)),
+            cell('二课', size: 10, color: t.withAlpha(140)),
+            cell('一课', size: 10, color: t.withAlpha(140)),
+          ],
+        ),
+        TableRow(children: [
+          cell('天将', size: 10, color: t.withAlpha(140)),
+          for (final i in [3, 2, 1, 0])
+            cell(_jiangOf(r, r.siKeShang[i]), size: 11, color: p),
+        ]),
+        TableRow(children: [
+          cell('上神', size: 10, color: t.withAlpha(140)),
+          for (final i in [3, 2, 1, 0])
+            cell(r.siKeShang[i], bold: true, size: 14, color: t.withAlpha(230)),
+        ]),
+        TableRow(children: [
+          cell('下神', size: 10, color: t.withAlpha(140)),
+          for (final i in [3, 2, 1, 0])
+            cell(r.siKeXia[i], bold: true, size: 12),
+        ]),
+        TableRow(children: [
+          cell('克', size: 10, color: t.withAlpha(140)),
+          for (final i in [3, 2, 1, 0])
+            cell(
+              _safeAt(r.keRelation, i) == '贼'
+                  ? '↑贼'
+                  : (_safeAt(r.keRelation, i) == '克' ? '↓克' : '-'),
+              size: 10,
+              color: _safeAt(r.keRelation, i) == '贼'
+                  ? const Color(0xFF1565C0)
+                  : (_safeAt(r.keRelation, i) == '克'
+                      ? const Color(0xFFC62828)
+                      : t.withAlpha(90)),
+            ),
+        ]),
+        TableRow(children: [
+          cell('六亲', size: 9.5, color: t.withAlpha(140)),
+          for (final i in [3, 2, 1, 0])
+            cell(_safeAt(r.keLiuQin, i), size: 10, color: t.withAlpha(180)),
+        ]),
+      ],
     );
   }
 
@@ -486,47 +502,39 @@ class DaLiuRenResultView extends StatelessWidget {
           children: children,
         );
 
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: b.withAlpha(90)),
-      ),
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        rowWidget([for (final z in rowTop) cell(z)]),
-        rowWidget([
-          cell('辰'),
-          center('日干支', r.siZhu.length > 2 ? r.siZhu[2] : ''),
-          cell('酉'),
-        ]),
-        rowWidget([
-          cell('卯'),
-          center('时支', daliurenZhi[r.hourIndex], highlight: true),
-          cell('戌'),
-        ]),
-        rowWidget([for (final z in rowBottom) cell(z)]),
+    // 盘面图表本身保留方格细边框，不再套外层圆角卡片框
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      rowWidget([for (final z in rowTop) cell(z)]),
+      rowWidget([
+        cell('辰'),
+        center('日干支', r.siZhu.length > 2 ? r.siZhu[2] : ''),
+        cell('酉'),
       ]),
-    );
+      rowWidget([
+        cell('卯'),
+        center('时支', daliurenZhi[r.hourIndex], highlight: true),
+        cell('戌'),
+      ]),
+      rowWidget([for (final z in rowBottom) cell(z)]),
+    ]);
   }
 
-  /// 事态推演中的单传卡片
+  /// 事态推演中的单传列（平铺无背景无边框，点击可看地支详解）
   Widget _chuanStage(BuildContext context, DaLiuRenResult r, String label,
-      String sub, int i, Color p, Color t, Color bg, Color b) {
+      String sub, int i, Color p, Color t) {
     final zhi = r.shiYong[i];
     final wx = _zhiWxMap[zhi] ?? '';
     final jiang = _jiangOf(r, zhi);
     final dun = _safeAt(r.chuanDunGan, i);
+    final qin = _safeAt(r.chuanLiuQin, i);
     return GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTap: () => _showZhiDetail(context, label, zhi,
           info: sub,
           general: DaLiuRenEngine.tianJiangOf(r, zhi),
-          liuQin: _safeAt(r.chuanLiuQin, i)),
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
-        decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: b.withAlpha(80)),
-        ),
+          liuQin: qin),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 2),
         child: Column(children: [
           Text(label,
               style: TextStyle(
@@ -548,25 +556,30 @@ class DaLiuRenResultView extends StatelessWidget {
             ],
           ]),
           const SizedBox(height: 3),
-          Wrap(spacing: 4, runSpacing: 2, alignment: WrapAlignment.center, children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0.5),
-              decoration: BoxDecoration(
-                color: p.withAlpha(22),
-                borderRadius: BorderRadius.circular(3),
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            if (jiang.isNotEmpty)
+              Flexible(
+                child: Text(jiang,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w600,
+                        color: p)),
               ),
-              child: Text(jiang, style: TextStyle(fontSize: 10.5, color: p)),
-            ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0.5),
-              decoration: BoxDecoration(
-                color: t.withAlpha(16),
-                borderRadius: BorderRadius.circular(3),
+            if (jiang.isNotEmpty && qin.isNotEmpty)
+              Text(' · ',
+                  style: TextStyle(fontSize: 10.5, color: t.withAlpha(120))),
+            if (qin.isNotEmpty)
+              Flexible(
+                child: Text(qin,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style:
+                        TextStyle(fontSize: 10.5, color: t.withAlpha(180))),
               ),
-              child: Text(_safeAt(r.chuanLiuQin, i),
-                  style: TextStyle(fontSize: 10.5, color: t.withAlpha(180))),
-            ),
           ]),
+          const SizedBox(height: 2),
           Icon(Icons.touch_app, size: 10, color: p.withAlpha(100)),
         ]),
       ),
@@ -574,61 +587,6 @@ class DaLiuRenResultView extends StatelessWidget {
   }
 
   // ══════════ 盘面布局辅助 ══════════
-
-  /// 小节标题（带序号）：主标题 + 灰字说明
-  Widget _sectionTitle(String title, String desc, Color p, Color t,
-      {bool tight = false}) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(children: [
-          Container(width: 3, height: 13, color: p),
-          const SizedBox(width: 6),
-          Text(title,
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: t)),
-        ]),
-        if (!tight) ...[
-          const SizedBox(height: 2),
-          Padding(
-            padding: const EdgeInsets.only(left: 9),
-            child: Text(desc,
-                style: TextStyle(fontSize: 11.5, height: 1.4, color: t.withAlpha(120))),
-          ),
-        ],
-        const SizedBox(height: 6),
-      ],
-    );
-  }
-
-  Widget _infoCard(Color bg, Color b, {required List<Widget> children}) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: b.withAlpha(80)),
-      ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),
-    );
-  }
-
-  Widget _infoLine(String label, String value, Color t) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 3),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        SizedBox(
-          width: 62,
-          child: Text(label,
-              style: TextStyle(fontSize: 12.5, color: t.withAlpha(130))),
-        ),
-        Expanded(
-          child: Text(value,
-              style: TextStyle(fontSize: 13, height: 1.5, color: t.withAlpha(210))),
-        ),
-      ]),
-    );
-  }
 
   /// 地支详解弹窗（点击三传/四课触发）
   void _showZhiDetail(BuildContext context, String label, String zhi,

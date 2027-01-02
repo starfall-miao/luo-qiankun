@@ -8,11 +8,11 @@ import '../../../shared/widgets/liuren_screenshot_templates.dart';
 import '../../../shared/widgets/save_image_dialog.dart';
 import '../../../shared/widgets/screenshot_utils.dart';
 
-import '../../calendar/views/calendar_picker_dialog.dart';
 import '../../cases/models/case_models.dart';
 import '../../cases/widgets/save_case_dialog.dart';
 import '../engines/xiaoliuren_engine.dart';
 import '../utils/result_text.dart';
+import '../widgets/paipan_inputs.dart';
 import '../widgets/result_common.dart';
 import '../widgets/xiaoliuren_result_view.dart';
 
@@ -40,13 +40,23 @@ class _XiaoLiuRenPageState extends State<XiaoLiuRenPage> {
   bool _showTemplate = false;
   bool _savingImage = false;
 
-  static const _hours = ['子时', '丑时', '寅时', '卯时', '辰时', '巳时',
-    '午时', '未时', '申时', '酉时', '戌时', '亥时'];
-
   @override
   void dispose() {
     _n1.dispose(); _n2.dispose(); _n3.dispose();
     super.dispose();
+  }
+
+  /// 用当前时间填入日期与时辰（只填数据，不自动起课）
+  void _useNow() {
+    final now = DateTime.now();
+    setState(() {
+      _year = now.year;
+      _month = now.month;
+      _day = now.day;
+      _hour = (now.hour == 23 || now.hour == 0)
+          ? 0
+          : ((now.hour + 1) ~/ 2) % 12;
+    });
   }
 
   void _calc() {
@@ -169,14 +179,10 @@ class _XiaoLiuRenPageState extends State<XiaoLiuRenPage> {
 
   @override
   Widget build(BuildContext context) {
-    final p = Theme.of(context).colorScheme.primary;
     final t = Theme.of(context).colorScheme.onSurface;
-    final bg = Theme.of(context).colorScheme.surfaceContainerHighest;
-    final b = Theme.of(context).colorScheme.outlineVariant;
-    final onPrimary = Theme.of(context).colorScheme.onPrimary;
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(12),
+      padding: EdgeInsets.zero,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -200,86 +206,23 @@ class _XiaoLiuRenPageState extends State<XiaoLiuRenPage> {
               ],
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
 
-          // 日期选择 + 时辰（与六爻梅花一致的时间选择器）
+          // 日期选择 + 时辰（与六爻梅花共用同一套控件）
           if (_method == 0) ...[
-            // 使用当前时间
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: () => setState(() {
-                  final now = DateTime.now();
-                  _year = now.year;
-                  _month = now.month;
-                  _day = now.day;
-                  _hour = (now.hour == 23 || now.hour == 0)
-                      ? 0
-                      : ((now.hour + 1) ~/ 2) % 12;
-                }),
-                icon: const Icon(Icons.schedule, size: 16),
-                label: const Text('使用当前时间', style: TextStyle(fontSize: 13)),
-                style: TextButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                  minimumSize: Size.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-              ),
-            ),
-            // 日期选择
-            InkWell(
-              onTap: () async {
-                final picked = await showDialog<DateTime>(
-                  context: context,
-                  builder: (_) => const CalendarPickerDialog(),
-                );
-                if (picked != null && mounted) {
-                  setState(() {
-                    _year = picked.year;
-                    _month = picked.month;
-                    _day = picked.day;
-                  });
-                }
-              },
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                decoration: BoxDecoration(
-                  color: bg,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: b.withAlpha(80)),
-                ),
-                child: Row(children: [
-                  Icon(Icons.calendar_today_outlined, size: 18, color: p),
-                  const SizedBox(width: 10),
-                  Text('$_year年$_month月$_day日',
-                      style: TextStyle(fontSize: 15, color: t)),
-                  const Spacer(),
-                  Icon(Icons.arrow_drop_down, color: t.withAlpha(120)),
-                ]),
-              ),
+            PaipanDateField(
+              date: DateTime(_year, _month, _day),
+              onChanged: (d) => setState(() {
+                _year = d.year;
+                _month = d.month;
+                _day = d.day;
+              }),
+              onNow: _useNow,
             ),
             const SizedBox(height: 10),
-            Text('时辰', style: TextStyle(fontSize: 12, color: t.withAlpha(150))),
-            const SizedBox(height: 6),
-            Wrap(
-              spacing: 4,
-              runSpacing: 4,
-              children: List.generate(12, (i) {
-                final sel = _hour == i;
-                const ranges = ['23-01', '01-03', '03-05', '05-07', '07-09', '09-11',
-                                '11-13', '13-15', '15-17', '17-19', '19-21', '21-23'];
-                return ChoiceChip(
-                  label: Text('${_hours[i].replaceAll('时', '')} ${ranges[i]}',
-                      style: TextStyle(fontSize: 12, color: sel ? onPrimary : t)),
-                  selected: sel,
-                  onSelected: (_) => setState(() => _hour = i),
-                  selectedColor: p,
-                  backgroundColor: bg,
-                  side: BorderSide.none,
-                  shape: const StadiumBorder(),
-                  visualDensity: VisualDensity.compact,
-                );
-              }),
+            PaipanHourChips(
+              hourIndex: _hour,
+              onChanged: (i) => setState(() => _hour = i),
             ),
           ] else if (_method == 2) ...[
             Row(children: [
@@ -292,12 +235,7 @@ class _XiaoLiuRenPageState extends State<XiaoLiuRenPage> {
           ],
 
           const SizedBox(height: 12),
-          ElevatedButton.icon(
-            onPressed: _calc,
-            icon: const Icon(Icons.auto_awesome),
-            label: const Text('排盘'),
-            style: ElevatedButton.styleFrom(),
-          ),
+          PaipanSubmitButton(onPressed: _calc),
               ],  // Card 内 Column children
             ),  // Column
           ),  // Padding
@@ -340,12 +278,8 @@ class _XiaoLiuRenPageState extends State<XiaoLiuRenPage> {
                                       value: _result!.resultPalm.direction),
                                 ],
                               ),
-                              Card(
-                                child: Padding(
-                                  padding: const EdgeInsets.all(14),
-                                  child: XiaoLiuRenResultView(result: _result!),
-                                ),
-                              ),
+                              // 结果视图已平铺化（无外层 Card），直接排在结果信息下方
+                              XiaoLiuRenResultView(result: _result!),
                             ],
                           ),
                         ),
@@ -366,7 +300,7 @@ class _XiaoLiuRenPageState extends State<XiaoLiuRenPage> {
                               timeText:
                                   '$_year-${_month.toString().padLeft(2, '0')}-'
                                   '${_day.toString().padLeft(2, '0')} '
-                                  '${const ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'][_hour]}时',
+                                  '${PaipanHourChips.hourNames[_hour]}时',
                               lunarText:
                                   '农历${_result!.month}月${_result!.day}日',
                               result: _result!,

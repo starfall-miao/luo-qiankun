@@ -6,6 +6,9 @@
 //   · ResultTag         单个信息标签
 //   · ResultActionGrid  2×2 操作区（清空排盘 / 复制结果 / 保存卦例 / 保存图片）
 //   · ResultHint        保存引导提示
+//   · ResultSectionTitle 结果页小节标题（旧样式）
+//   · ResultSection     平铺小节（标题行 + 内容 + 细分隔线）
+//   · ResultKvRow       平铺键值行（定宽标签 + 自动换行的值）
 //
 // 所有组件只读主题色板，与六爻结果页（v1.2 起）保持同一视觉样式。
 
@@ -317,6 +320,141 @@ class ResultSectionTitle extends StatelessWidget {
               fontSize: 17,
               fontWeight: FontWeight.w600,
               color: scheme.onSurface,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 平铺小节：标题行（可选图标 / 说明 / 右侧控件）+ 内容 + 细分隔线。
+///
+/// 与六爻结果一致：小节直接排在页面背景上，不用圆角卡片包裹；
+/// 小节之间用 1px 细分隔线分段。subtitle 过长时自动换行/省略，不撑破标题行。
+class ResultSection extends StatelessWidget {
+  const ResultSection({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.icon,
+    this.trailing,
+    required this.child,
+    this.showDivider = true,
+    this.padding = const EdgeInsets.only(top: 14),
+  });
+
+  final String title;
+  final String? subtitle;
+  final IconData? icon;
+  final Widget? trailing;
+  final Widget child;
+  final bool showDivider;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: padding,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              if (icon != null) ...[
+                Icon(icon!, size: 17, color: scheme.primary),
+                const SizedBox(width: 6),
+              ],
+              Text(
+                title,
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: scheme.onSurface,
+                ),
+              ),
+              if (subtitle != null) ...[
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    subtitle!,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: scheme.onSurfaceVariant.withAlpha(160),
+                    ),
+                  ),
+                ),
+              ] else
+                const Spacer(),
+              if (trailing != null) ...[
+                const SizedBox(width: 8),
+                trailing!,
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 6),
+        child,
+        if (showDivider)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Divider(
+              height: 1,
+              thickness: 1,
+              color: scheme.outlineVariant.withAlpha(70),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// 平铺键值行：左侧定宽标签 + 右侧自动换行的值（上下留 3px 呼吸间距）。
+class ResultKvRow extends StatelessWidget {
+  const ResultKvRow({
+    super.key,
+    required this.label,
+    required this.value,
+    this.labelWidth = 64,
+    this.valueStyle,
+  });
+
+  final String label;
+  final String value;
+  final double labelWidth;
+  final TextStyle? valueStyle;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: labelWidth,
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 12.5,
+                color: scheme.onSurfaceVariant.withAlpha(180),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              value,
+              style: TextStyle(
+                fontSize: 13.5,
+                height: 1.5,
+                color: scheme.onSurface.withAlpha(230),
+              ).merge(valueStyle),
             ),
           ),
         ],

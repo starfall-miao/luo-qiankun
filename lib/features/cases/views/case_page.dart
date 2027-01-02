@@ -881,50 +881,20 @@ class _CasePageState extends State<CasePage> {
                 ),
               ],
               const SizedBox(height: 16),
-              // ── 小六壬 / 大六壬：完整盘面（与排盘页同组件，样式一致）──
+              // ── 小六壬 / 大六壬：完整盘面（与排盘页同组件，平铺小节，不包卡片）──
               if (customTyped.xiao != null) ...[
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.surfaceContainerLow,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                        color: Theme.of(context).colorScheme.outlineVariant.withAlpha(120)),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const ResultHeader(
-                        title: '小六壬排盘',
-                        icon: Icons.back_hand_outlined,
-                      ),
-                      XiaoLiuRenResultView(result: customTyped.xiao!),
-                    ],
-                  ),
+                const ResultHeader(
+                  title: '小六壬排盘',
+                  icon: Icons.back_hand_outlined,
                 ),
+                XiaoLiuRenResultView(result: customTyped.xiao!),
               ] else if (customTyped.da != null &&
                   isDaLiuRenResultComplete(customTyped.da!)) ...[
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.surfaceContainerLow,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                        color: Theme.of(context).colorScheme.outlineVariant.withAlpha(120)),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const ResultHeader(
-                        title: '大六壬排盘',
-                        icon: Icons.hub_outlined,
-                      ),
-                      DaLiuRenResultView(result: customTyped.da!),
-                    ],
-                  ),
+                const ResultHeader(
+                  title: '大六壬排盘',
+                  icon: Icons.hub_outlined,
                 ),
+                DaLiuRenResultView(result: customTyped.da!),
               ] else if (customSummary != null) ...[
                 // 旧数据损坏无法结构化解析时的兜底摘要
                 Container(

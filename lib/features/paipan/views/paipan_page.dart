@@ -13,7 +13,6 @@ import '../../../core/utils/logger.dart';
 import '../../../shared/widgets/gua_screenshot_template.dart';
 import '../../../shared/widgets/screenshot_utils.dart';
 import '../../../shared/widgets/save_image_dialog.dart';
-import '../../calendar/views/calendar_picker_dialog.dart';
 import '../../reference/data/reference_data.dart';
 import '../../reference/data/bazi_reference_data.dart';
 import '../../settings/settings_provider.dart';
@@ -30,6 +29,7 @@ import '../models/paipan_result.dart';
 import '../models/gua_model.dart';
 import '../models/yao_model.dart';
 import '../models/bazi_models.dart';
+import '../widgets/paipan_inputs.dart';
 import 'gua_widget.dart';
 import 'xiaoliuren_page.dart';
 import 'daliuren_page.dart';
@@ -246,7 +246,7 @@ class _PaipanPageState extends State<PaipanPage> with SingleTickerProviderStateM
         // 时间起卦选择器（六爻）
         if (_liuyaoMethod == 2) ...[
           const SizedBox(height: 6),
-          _buildTimePicker(p, t, b, dark),
+          _buildTimePicker(),
           const SizedBox(height: 4),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -279,16 +279,9 @@ class _PaipanPageState extends State<PaipanPage> with SingleTickerProviderStateM
         if (_liuyaoMethod == 0) ..._buildManualPanel(p, t, b, c, dark),
 
         // 起卦按钮
-        SizedBox(
-          height: 44,
-          child: ElevatedButton.icon(
-            onPressed: _isLoading ? null : () => _submitLiuyao(pr),
-            icon: _isLoading
-                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                : const Icon(Icons.auto_awesome, size: 18),
-            label: Text(_isLoading ? '排盘中…' : '排盘', style: const TextStyle(fontSize: 16)),
-            style: ElevatedButton.styleFrom(),
-          ),
+        PaipanSubmitButton(
+          onPressed: _isLoading ? null : () => _submitLiuyao(pr),
+          loading: _isLoading,
         ),
               ],  // Card 内 Column children
             ),  // Card 内 Column
@@ -637,7 +630,7 @@ class _PaipanPageState extends State<PaipanPage> with SingleTickerProviderStateM
 
         // 梅花时间起卦选择器
         if (_meihuaMethod == 1) ...[
-          _buildTimePicker(p, t, b, dark),
+          _buildTimePicker(),
           const SizedBox(height: 8),
         ],
 
@@ -673,16 +666,9 @@ class _PaipanPageState extends State<PaipanPage> with SingleTickerProviderStateM
         ],
 
         const SizedBox(height: 8),
-        SizedBox(
-          height: 44,
-          child: ElevatedButton.icon(
-            onPressed: _isLoading ? null : () => _submitMeihua(pr),
-            icon: _isLoading
-                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                : const Icon(Icons.auto_awesome, size: 18),
-            label: Text(_isLoading ? '排盘中…' : '排盘', style: const TextStyle(fontSize: 16)),
-            style: ElevatedButton.styleFrom(),
-          ),
+        PaipanSubmitButton(
+          onPressed: _isLoading ? null : () => _submitMeihua(pr),
+          loading: _isLoading,
         ),
               ],  // Card 内 Column children
             ),  // Card 内 Column
@@ -853,110 +839,33 @@ class _PaipanPageState extends State<PaipanPage> with SingleTickerProviderStateM
     }
   }
 
-  /// 构建时间选择器 — 与八字 _buildInputCard 样式统一
-  Widget _buildTimePicker(Color p, Color t, Color b, bool dark) {
-    final onPrimary = Theme.of(context).colorScheme.onPrimary;
-    const hours = ['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
-    const timeRange = [
-      '23-01', '01-03', '03-05', '05-07', '07-09', '09-11',
-      '11-13', '13-15', '15-17', '17-19', '19-21', '21-23',
-    ];
+  /// 构建时间选择器 — 使用统一的日期框 + 十二时辰胶囊（不再嵌套 Card）
+  Widget _buildTimePicker() {
     final hourIdx = (_selectedTime.hour == 23 || _selectedTime.hour == 0)
         ? 0 : ((_selectedTime.hour + 1) ~/ 2) % 12;
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // 日期选择（与八字一致：InkWell + 容器 + 下拉箭头）
-            Row(
-              children: [
-                Expanded(
-                  child: InkWell(
-                    onTap: () async {
-                      final picked = await showDialog<DateTime>(
-                        context: context,
-                        builder: (_) => const CalendarPickerDialog(),
-                      );
-                      if (picked != null && mounted) {
-                        setState(() => _selectedTime = DateTime(
-                          picked.year, picked.month, picked.day,
-                          _selectedTime.hour, _selectedTime.minute,
-                        ));
-                      }
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: b.withAlpha(80)),
-                      ),
-                      child: Row(children: [
-                        Icon(Icons.calendar_today_outlined, size: 18, color: p),
-                        const SizedBox(width: 10),
-                        Text(
-                          '${_selectedTime.year} 年 ${_selectedTime.month} 月 ${_selectedTime.day} 日',
-                          style: TextStyle(fontSize: 15, color: t),
-                        ),
-                        const Spacer(),
-                        Icon(Icons.arrow_drop_down, color: t.withAlpha(120)),
-                      ]),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                // 用当前时间
-                InkWell(
-                  onTap: () => setState(() => _selectedTime = DateTime.now()),
-                  borderRadius: BorderRadius.circular(8),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                    decoration: BoxDecoration(
-                      color: p.withAlpha(15),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: p.withAlpha(60)),
-                    ),
-                    child: Icon(Icons.my_location, size: 18, color: p),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-
-            // 时辰选择（与八字一致）
-            Text('选择时辰', style: TextStyle(fontSize: 13, color: t.withAlpha(180))),
-            const SizedBox(height: 6),
-            Wrap(
-              spacing: 4,
-              runSpacing: 4,
-              children: List.generate(12, (i) {
-                final sel = hourIdx == i;
-                return ChoiceChip(
-                  label: Text(
-                    '${hours[i]} ${timeRange[i]}',
-                    style: TextStyle(fontSize: 12, color: sel ? onPrimary : t),
-                  ),
-                  selected: sel,
-                  onSelected: (_) => setState(() {
-                    _selectedTime = DateTime(
-                      _selectedTime.year, _selectedTime.month, _selectedTime.day,
-                      i == 0 ? 23 : (i - 1) * 2 + 1, 0,
-                    );
-                  }),
-                  selectedColor: p,
-                  backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-                  side: BorderSide(color: sel ? p : b.withAlpha(80), width: sel ? 1.5 : 1),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                  visualDensity: VisualDensity.compact,
-                );
-              }),
-            ),
-          ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        PaipanDateField(
+          date: _selectedTime,
+          onChanged: (d) => setState(() => _selectedTime = d),
+          onNow: () => setState(() => _selectedTime = DateTime.now()),
         ),
-      ),
+        const SizedBox(height: 10),
+        PaipanHourChips(
+          hourIndex: hourIdx,
+          onChanged: (i) => setState(() {
+            _selectedTime = DateTime(
+              _selectedTime.year,
+              _selectedTime.month,
+              _selectedTime.day,
+              i == 0 ? 23 : (i - 1) * 2 + 1,
+              0,
+            );
+          }),
+        ),
+      ],
     );
   }
 
@@ -1205,17 +1114,13 @@ class _BaziPageState extends State<BaziPage> {
   int _hourIndex = 6; // 默认为午时 (索引6)
   /// 精确出生时刻（可选）：设置后用于交节判定与早晚子判定
   TimeOfDay? _birthTime;
+  /// 计时模式：false=按十二时辰选择，true=按精确时刻输入
+  bool _preciseMode = false;
   /// 子时归属：true=晚子（23:00-23:59，算次日），false=早子（00:00-00:59）
   bool _lateZi = true;
   // 截图模板按需构建
   bool _showBaziTemplate = false;
   bool _savingImage = false;
-
-  static const _hourOptions = [
-    '子时\n23-01', '丑时\n01-03', '寅时\n03-05', '卯时\n05-07',
-    '辰时\n07-09', '巳时\n09-11', '午时\n11-13', '未时\n13-15',
-    '申时\n15-17', '酉时\n17-19', '戌时\n19-21', '亥时\n21-23',
-  ];
 
   @override
   void dispose() {
@@ -1265,309 +1170,148 @@ class _BaziPageState extends State<BaziPage> {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final p = theme.colorScheme.primary;
-    final t = Theme.of(context).colorScheme.onSurface;
-    final b = Theme.of(context).colorScheme.outlineVariant;
-    final c = Theme.of(context).colorScheme.surfaceContainerHigh;
+    final t = theme.colorScheme.onSurface;
+    final b = theme.colorScheme.outlineVariant;
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(0, 0, 0, 4),
-      child: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 350),
-        switchInCurve: Curves.easeOut,
-        child: bp.result != null
-          ? KeyedSubtree(
-              key: ValueKey('bazi_${bp.result!.dayZhu.ganZhi}'),
-              child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _buildInputCard(p, t, b, isDark, bp),
-                const SizedBox(height: 12),
-                // 内部 _baziResultSection 已是 SingleChildScrollView，靠外层
-                // 页面滚动即可；此处不能套 Expanded：BaziPage 位于
-                // SingleChildScrollView 的无界高度中，Column+Expanded 会触发
-                // "non-zero flex but incoming height constraints are unbounded"
-                // 布局异常（debug/profile 下红屏）。
-                _baziResultSection(context, bp.result!, p, t, b, c, isDark),
-              ],
-            )
-          )
-          : SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _buildInputCard(p, t, b, isDark, bp),
-                  const SizedBox(height: 12),
-                  _emptyHint(p, t),
-                  const SizedBox(height: 60),
-                ],
-              ),
-            ),
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _buildInputCard(bp),
+        const SizedBox(height: 12),
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 350),
+          switchInCurve: Curves.easeOut,
+          child: bp.result != null
+              ? KeyedSubtree(
+                  key: ValueKey('bazi_${bp.result!.dayZhu.ganZhi}'),
+                  child: _baziResultSection(
+                      context, bp.result!, p, t, b, isDark),
+                )
+              : _emptyHint(p, t),
+        ),
+      ],
     );
   }
 
-  Widget _buildInputCard(Color p, Color t, Color b, bool isDark, BaziProvider bp) {
-    final onPrimary = Theme.of(context).colorScheme.onPrimary;
+  /// 输入卡：统一分段/日期/时辰控件，去掉旧的多层 ChoiceChip 与「使用当前时间」按钮。
+  Widget _buildInputCard(BaziProvider bp) {
+    final scheme = Theme.of(context).colorScheme;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-                  // 日期
-                  InkWell(
-                    onTap: () async {
-                      _log.info('八字排盘', '打开日期选择器');
-                      final d = await showDialog<DateTime>(
-                        context: context,
-                        useSafeArea: true,
-                        builder: (_) => const CalendarPickerDialog(),
-                      );
-                      if (!mounted) return;
-                      if (d != null) {
-                        _log.info('八字排盘', '选择日期: $d');
-                        setState(() => _birth = d);
-                      } else {
-                        _log.info('八字排盘', '取消日期选择');
-                      }
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: b.withAlpha(80)),
-                      ),
-                      child: Row(children: [
-                        Icon(Icons.calendar_today_outlined, size: 18, color: p),
-                        const SizedBox(width: 10),
-                        Text(
-                          _birth != null
-                              ? '${_birth!.year} 年 ${_birth!.month} 月 ${_birth!.day} 日'
-                              : '请选择出生日期',
-                          style: TextStyle(fontSize: 15, color: t),
-                        ),
-                        const Spacer(),
-                        Icon(Icons.arrow_drop_down, color: t.withAlpha(120)),
-                      ]),
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  // 使用当前时间起卦
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton.icon(
-                      onPressed: () {
-                        final now = DateTime.now();
-                        setState(() {
-                          _birth = DateTime(now.year, now.month, now.day);
-                          // 当前小时映射到时辰索引（23/0→子，1-2→丑…）
-                          final h = now.hour;
-                          _hourIndex =
-                              (h == 23 || h == 0) ? 0 : ((h + 1) ~/ 2) % 12;
-                        });
-                        _log.info('八字排盘', '使用当前时间: ${now.year}-${now.month}-${now.day} ${now.hour}时');
-                      },
-                      icon: const Icon(Icons.schedule, size: 16),
-                      label: const Text('使用当前时间', style: TextStyle(fontSize: 13)),
-                      style: TextButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                        minimumSize: Size.zero,
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-
-                  // 时辰选择
-                  Text('选择时辰', style: TextStyle(fontSize: 13, color: t.withAlpha(180))),
-                  const SizedBox(height: 6),
-                  Wrap(
-                    spacing: 4,
-                    runSpacing: 4,
-                    children: List.generate(12, (i) {
-                      final sel = _hourIndex == i;
-                      return ChoiceChip(
-                        label: Text(
-                          _hourOptions[i].replaceAll('\n', ' '),
-                          style: TextStyle(fontSize: 12, color: sel ? onPrimary : t),
-                        ),
-                        selected: sel,
-                        onSelected: (_) => setState(() => _hourIndex = i),
-                        selectedColor: p,
-                        backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-                        side: BorderSide(
-                          color: sel ? p : b.withAlpha(80),
-                          width: sel ? 1.5 : 1,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        visualDensity: VisualDensity.compact,
-                      );
-                    }),
-                  ),
-                  const SizedBox(height: 8),
-                  // 精确时刻（可选）：用于交节时刻分界与早晚子判定
-                  Row(children: [
-                    Icon(Icons.schedule, size: 15, color: t.withAlpha(150)),
-                    const SizedBox(width: 6),
-                    Text('精确时刻',
-                        style: TextStyle(fontSize: 12, color: t.withAlpha(180))),
-                    const SizedBox(width: 8),
-                    TextButton(
-                      style: TextButton.styleFrom(
-                        visualDensity: VisualDensity.compact,
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                      ),
-                      onPressed: () async {
-                        final picked = await showTimePicker(
-                          context: context,
-                          initialTime: _birthTime ?? const TimeOfDay(hour: 12, minute: 0),
-                          helpText: '出生时刻（可选，精确到分）',
-                        );
-                        if (picked == null) return;
-                        setState(() {
-                          _birthTime = picked;
-                          // 按精确时刻同步时辰：23-00 归子时，其余每两小时进位
-                          final h = picked.hour;
-                          _hourIndex = (((h + 1) ~/ 2) % 12);
-                          _lateZi = h >= 23;
-                        });
-                      },
-                      child: Text(
-                        _birthTime == null
-                            ? '未设置（按时辰推算）'
-                            : '${_birthTime!.hour.toString().padLeft(2, '0')}:'
-                                '${_birthTime!.minute.toString().padLeft(2, '0')}',
-                        style: TextStyle(fontSize: 12, color: p),
-                      ),
-                    ),
-                    if (_birthTime != null)
-                      InkWell(
-                        onTap: () => setState(() => _birthTime = null),
-                        child: Padding(
-                          padding: const EdgeInsets.all(4),
-                          child: Icon(Icons.close, size: 14, color: t.withAlpha(120)),
-                        ),
-                      ),
-                  ]),
-                  // 子时归属（仅子时显示）：晚子算次日 / 早子算当日
-                  if (_hourIndex == 0) ...[
-                    const SizedBox(height: 4),
-                    Row(children: [
-                      Text('子时归属',
-                          style: TextStyle(fontSize: 12, color: t.withAlpha(180))),
-                      const SizedBox(width: 8),
-                      ChoiceChip(
-                        label: Text('晚子 23-24（算次日）',
-                            style: TextStyle(fontSize: 12, color: _lateZi ? onPrimary : t)),
-                        selected: _lateZi,
-                        onSelected: (_) => setState(() => _lateZi = true),
-                        selectedColor: p,
-                        backgroundColor:
-                            Theme.of(context).colorScheme.surfaceContainerHighest,
-                        side: BorderSide(
-                            color: _lateZi ? p : b.withAlpha(80),
-                            width: _lateZi ? 1.5 : 1),
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8)),
-                        visualDensity: VisualDensity.compact,
-                      ),
-                      const SizedBox(width: 6),
-                      ChoiceChip(
-                        label: Text('早子 0-1（算当日）',
-                            style: TextStyle(fontSize: 12, color: !_lateZi ? onPrimary : t)),
-                        selected: !_lateZi,
-                        onSelected: (_) => setState(() => _lateZi = false),
-                        selectedColor: p,
-                        backgroundColor:
-                            Theme.of(context).colorScheme.surfaceContainerHighest,
-                        side: BorderSide(
-                            color: !_lateZi ? p : b.withAlpha(80),
-                            width: !_lateZi ? 1.5 : 1),
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8)),
-                        visualDensity: VisualDensity.compact,
-                      ),
-                    ]),
-                  ],
-                  const SizedBox(height: 12),
-
-                  // 性别
-                  Row(children: [
-                    Text('性别：', style: TextStyle(fontSize: 13, color: t.withAlpha(180))),
-                    const SizedBox(width: 8),
-                    ChoiceChip(
-                      label: Text('男',
-                          style: TextStyle(fontSize: 13, color: _isMale ? onPrimary : t)),
-                      selected: _isMale,
-                      onSelected: (_) => setState(() => _isMale = true),
-                      selectedColor: p,
-                      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-                      side: BorderSide(
-                        color: _isMale ? p : b.withAlpha(80),
-                        width: _isMale ? 1.5 : 1,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      visualDensity: VisualDensity.compact,
-                    ),
-                    const SizedBox(width: 8),
-                    ChoiceChip(
-                      label: Text('女',
-                          style: TextStyle(fontSize: 13, color: !_isMale ? onPrimary : t)),
-                      selected: !_isMale,
-                      onSelected: (_) => setState(() => _isMale = false),
-                      selectedColor: p,
-                      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-                      side: BorderSide(
-                        color: !_isMale ? p : b.withAlpha(80),
-                        width: !_isMale ? 1.5 : 1,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      visualDensity: VisualDensity.compact,
-                    ),
-                  ]),
-                  const SizedBox(height: 16),
-
-                  // 排盘按钮
-                  SizedBox(
-                    height: 44,
-                    child: ElevatedButton.icon(
-                      onPressed: _birth == null || bp.isCalculating
-                          ? null
-                          : () => _startPaipan(bp),
-                      icon: bp.isCalculating
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
-                          : const Icon(Icons.auto_awesome, size: 18),
-                      label: Text(
-                        bp.isCalculating ? '排盘中…' : '排盘',
-                        style: const TextStyle(fontSize: 16),
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: p,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                      ),
-                    ),
-                  ),
+            // 计时方式：按时辰（十二时辰）/ 精确时刻（HH:mm）
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: SegmentedPill<bool>(
+                value: _preciseMode,
+                onChanged: (precise) {
+                  if (precise == _preciseMode) return;
+                  setState(() {
+                    _preciseMode = precise;
+                    // 首次切到精确时刻：默认中午 12:00（午时），并清掉晚子标记
+                    if (precise && _birthTime == null) {
+                      _birthTime = const TimeOfDay(hour: 12, minute: 0);
+                      _hourIndex = 6;
+                      _lateZi = false;
+                    }
+                  });
+                },
+                segments: const [
+                  AppSegment(value: false, label: '按时辰'),
+                  AppSegment(value: true, label: '精确时刻'),
                 ],
               ),
             ),
+            const SizedBox(height: 10),
+            PaipanDateField(
+              date: _birth,
+              hint: '请选择出生日期',
+              onChanged: (d) =>
+                  setState(() => _birth = DateTime(d.year, d.month, d.day)),
+              onNow: _useNowAsBirth,
+            ),
+            const SizedBox(height: 10),
+            if (_preciseMode)
+              PaipanTimeOfDayField(
+                time: _birthTime,
+                onChanged: (picked) => setState(() {
+                  _birthTime = picked;
+                  // 精确时刻同步时辰：23-00 归子时，其余每两小时进位
+                  final h = picked.hour;
+                  _hourIndex = ((h + 1) ~/ 2) % 12;
+                  _lateZi = h >= 23;
+                }),
+              )
+            else
+              PaipanHourChips(
+                hourIndex: _hourIndex,
+                onChanged: (i) => setState(() => _hourIndex = i),
+              ),
+            // 子时归属（仅子时显示）：晚子算次日 / 早子算当日
+            if (_hourIndex == 0) ...[
+              const SizedBox(height: 10),
+              Text('子时归属',
+                  style: TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant)),
+              const SizedBox(height: 6),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: SegmentedPill<bool>(
+                  value: _lateZi,
+                  onChanged: (late) => setState(() => _lateZi = late),
+                  segments: const [
+                    AppSegment(value: true, label: '晚子（算次日）'),
+                    AppSegment(value: false, label: '早子（算当日）'),
+                  ],
+                ),
+              ),
+            ],
+            const SizedBox(height: 10),
+            // 性别
+            Text('性别',
+                style: TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant)),
+            const SizedBox(height: 6),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: SegmentedPill<bool>(
+                value: _isMale,
+                onChanged: (male) => setState(() => _isMale = male),
+                segments: const [
+                  AppSegment(value: true, label: '男'),
+                  AppSegment(value: false, label: '女'),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            PaipanSubmitButton(
+              onPressed: _birth == null || bp.isCalculating
+                  ? null
+                  : () => _startPaipan(bp),
+              loading: bp.isCalculating,
+            ),
+          ],
+        ),
+      ),
     );
+  }
+
+  /// 用当前时间填入出生日期/时辰（精确时刻模式下同时填入时刻）
+  void _useNowAsBirth() {
+    final now = DateTime.now();
+    final h = now.hour;
+    setState(() {
+      _birth = DateTime(now.year, now.month, now.day);
+      // 当前小时映射到时辰索引（23/0→子，1-2→丑…）
+      _hourIndex = (h == 23 || h == 0) ? 0 : ((h + 1) ~/ 2) % 12;
+      _lateZi = h >= 23;
+      if (_preciseMode) {
+        _birthTime = TimeOfDay(hour: now.hour, minute: now.minute);
+      }
+    });
+    _log.info(
+        '八字排盘', '使用当前时间: ${now.year}-${now.month}-${now.day} ${now.hour}时');
   }
 
   /// 空状态提示
@@ -1582,8 +1326,6 @@ class _BaziPageState extends State<BaziPage> {
       ]),
     );
   }
-
-  /// 八字结果展示区
 
   /// 四柱地支刑冲合害分析（年/月/日/时）
   List<String> _analyzeDiZhiRelations(BaziResult r) {
@@ -1625,399 +1367,306 @@ class _BaziPageState extends State<BaziPage> {
     return out;
   }
 
-  /// 地支关系卡片（摘要展示）
-  Widget _diZhiRelationCard(BaziResult r, Color p, Color t, Color b, bool dark) {
-    final rels = _analyzeDiZhiRelations(r);
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: b.withAlpha(60)),
-      ),
-      child: Wrap(
-        spacing: 6,
-        runSpacing: 4,
-        children: rels.map((s) => Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-          decoration: BoxDecoration(
-            color: t.withAlpha(8),
-            borderRadius: BorderRadius.circular(5),
-            border: Border.all(color: t.withAlpha(20)),
-          ),
-          child: Text(s, style: TextStyle(fontSize: 12.5, color: t.withAlpha(200))),
-        )).toList(),
-      ),
-    );
-  }
-
-  Widget _baziResultSection(BuildContext context,
-      BaziResult r, Color p, Color t, Color b, Color c, bool dark) {
-    return SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          RepaintBoundary(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-          // ── 结果标题（与六爻统一）──
-          const ResultHeader(
-            title: '八字命盘 · 排盘结果',
-            icon: Icons.calendar_month_outlined,
-          ),
-          ResultInfoWrap(children: [
-            ResultTag(
-              label: '出生',
-              value: '${r.birth.year}年${r.birth.month}月${r.birth.day}日 '
-                  '${_hourOptions[_hourIndex].replaceAll('\n', ' ')}',
-            ),
-            ResultTag(
-              label: '性别',
-              value: r.isMale ? '乾造（男）' : '坤造（女）',
-            ),
-          ]),
-
-          // ── 四柱卡片 ──
-          Row(
+  /// 八字结果展示区 — 平铺小节（无卡片），与六爻结果同一视觉语言
+  Widget _baziResultSection(BuildContext context, BaziResult r, Color p,
+      Color t, Color b, bool dark) {
+    final line = b.withAlpha(60);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        RepaintBoundary(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _pillarCard('年柱', r.yearZhu, p, t, c, b, dark),
-              const SizedBox(width: 4),
-              _pillarCard('月柱', r.monthZhu, p, t, c, b, dark),
-              const SizedBox(width: 4),
-              _pillarCard('日柱', r.dayZhu, p, t, c, b, dark, isRiZhu: true),
-              const SizedBox(width: 4),
-              _pillarCard('时柱', r.hourZhu, p, t, c, b, dark),
-            ],
-          ),
-          const SizedBox(height: 12),
-
-          // ── 五行旺衰 ──
-          _sectionHeader(p, '五行旺衰'),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: r.wuXingWangShuai.entries.map((e) {
-              final wc = _wxColors[e.key] ?? t;
-              final sc = _wangShuaiColors[e.value] ?? t;
-              return Container(
-                width: 56,
-                padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-                decoration: BoxDecoration(
-                  color: wc.withAlpha(15),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: wc.withAlpha(40)),
+              // ── 结果标题（与六爻统一）──
+              const ResultHeader(
+                title: '八字命盘 · 排盘结果',
+                icon: Icons.calendar_month_outlined,
+              ),
+              ResultInfoWrap(children: [
+                ResultTag(
+                  label: '出生',
+                  value: '${r.birth.year}年${r.birth.month}月${r.birth.day}日 '
+                      '${_birthTimeLabel()}',
                 ),
-                child: Column(
+                ResultTag(
+                  label: '性别',
+                  value: r.isMale ? '乾造（男）' : '坤造（女）',
+                ),
+                if (r.liuNian != null)
+                  ResultTag(label: '流年', value: r.liuNian!),
+              ]),
+
+              // ── 四柱（平铺，无卡片）──
+              ResultSection(
+                title: '四柱',
+                child: Row(
                   children: [
-                    Text(e.key,
-                        style: TextStyle(
-                            fontSize: 19, fontWeight: FontWeight.bold, color: wc)),
-                    const SizedBox(height: 2),
-                    Text(e.value,
-                        style: TextStyle(
-                            fontSize: 14.5,
-                            fontWeight: FontWeight.w500,
-                            color: sc)),
+                    _pillarColumn('年柱', r.yearZhu, t, p, dark),
+                    _pillarDivider(line),
+                    _pillarColumn('月柱', r.monthZhu, t, p, dark),
+                    _pillarDivider(line),
+                    _pillarColumn('日柱', r.dayZhu, t, p, dark, isRiZhu: true),
+                    _pillarDivider(line),
+                    _pillarColumn('时柱', r.hourZhu, t, p, dark),
                   ],
                 ),
-              );
-            }).toList(),
-          ),
-          const SizedBox(height: 12),
-
-          // ── 五行数量 ──
-          _sectionHeader(p, '五行统计'),
-          _rowWrap(
-            r.wuXingCounts.entries.map((e) {
-              final wc = _wxColors[e.key] ?? t;
-              return _tag('${e.key} ${e.value}', wc, t);
-            }).toList(),
-          ),
-          const SizedBox(height: 12),
-
-          // ── 胎元（月干+1、月支+3，安命之本） ──
-          _sectionHeader(p, '胎元'),
-          Container(
-            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 14),
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: b.withAlpha(60)),
-            ),
-            child: Row(children: [
-              const Icon(Icons.child_care_outlined, size: 16, color: Colors.teal),
-              const SizedBox(width: 8),
-              Text('胎元：', style: TextStyle(fontSize: 14.5, color: t)),
-              Text(_calcTaiYuan(r),
-                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Colors.teal)),
-              const SizedBox(width: 8),
-              Text('（月柱顺推：干+1、支+3）',
-                  style: TextStyle(fontSize: 11.5, color: t.withAlpha(120))),
-            ]),
-          ),
-          const SizedBox(height: 12),
-
-          // ── 旬空（空亡） ──
-          if (r.kongWang.isNotEmpty) ...[
-            _sectionHeader(p, '旬空'),
-            Container(
-              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 14),
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: b.withAlpha(60)),
               ),
-              child: Row(children: [
-                const Icon(Icons.block, size: 16, color: Colors.grey),
-                const SizedBox(width: 8),
-                Text('空亡：', style: TextStyle(fontSize: 14.5, color: t)),
-                Text(r.kongWang.join(' '),
-                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Colors.grey)),
-              ]),
-            ),
-            const SizedBox(height: 12),
-          ],
 
-          // ── 藏干 ──
-          _sectionHeader(p, '藏干'),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(10),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _cangGanRow('年柱', r.yearZhu.cangGan, p, t),
-                  const Divider(height: 12),
-                  _cangGanRow('月柱', r.monthZhu.cangGan, p, t),
-                  const Divider(height: 12),
-                  _cangGanRow('日柱', r.dayZhu.cangGan, p, t),
-                  const Divider(height: 12),
-                  _cangGanRow('时柱', r.hourZhu.cangGan, p, t),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-
-          // ── 司令藏干（月令司令之气，判断旺衰关键） ──
-          _sectionHeader(p, '司令藏干（${r.monthZhu.diZhi}月）'),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: b.withAlpha(60)),
-            ),
-            child: Row(children: [
-              const Icon(Icons.layers_outlined, size: 16, color: Colors.brown),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  _yueLingSiLing[r.monthZhu.diZhi] ?? '（当月资料待补）',
-                  style: const TextStyle(fontSize: 14.5, height: 1.5, color: Colors.brown),
+              // ── 五行：旺衰 5 列平铺 + 数量统计 ──
+              ResultSection(
+                title: '五行',
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _wuXingWangShuaiRow(r, t, line),
+                    const SizedBox(height: 8),
+                    _rowWrap(r.wuXingCounts.entries.map((e) {
+                      final wc = _wxColors[e.key] ?? t;
+                      return _tag('${e.key} ${e.value}', wc, t);
+                    }).toList()),
+                  ],
                 ),
               ),
-            ]),
-          ),
-          const SizedBox(height: 12),
 
-          // ── 十神 ──
-          _sectionHeader(p, '十神关系（以日干为基准）'),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(10),
-              child: Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: r.shiShenMap.entries
-                    .where((e) => e.key != '日主')
-                    .map((e) {
-                  final label = e.key.contains(':')
-                      ? '${e.key.split(':')[0]}:${e.key.split(':')[1]}'
-                      : e.key;
-                  return _tag('$label → ${e.value}', p, t);
-                }).toList(),
+              // ── 藏干 ──
+              ResultSection(
+                title: '藏干',
+                child: Column(
+                  children: [
+                    _cangGanRow('年柱', r.yearZhu.cangGan, p, t),
+                    Divider(height: 1, color: line),
+                    _cangGanRow('月柱', r.monthZhu.cangGan, p, t),
+                    Divider(height: 1, color: line),
+                    _cangGanRow('日柱', r.dayZhu.cangGan, p, t),
+                    Divider(height: 1, color: line),
+                    _cangGanRow('时柱', r.hourZhu.cangGan, p, t),
+                  ],
+                ),
               ),
-            ),
-          ),
-          const SizedBox(height: 12),
 
-          // ── 大运 ──
-          if (r.daYun.isNotEmpty) ...[
-            // ── 地支刑冲合害 ──
-          _sectionHeader(p, '地支刑冲合害'),
-          _diZhiRelationCard(r, p, t, b, dark),
-          const SizedBox(height: 12),
-
-          _sectionHeader(p, '大运'),
-            // 桌面/窄屏可横向滚动：允许鼠标/触控板拖拽 + 可见滚动条可拖拽拇指，
-            // 避免外层垂直滚动吞掉水平滚动手势导致"显示不全且无法左右滑动"。
-            ScrollConfiguration(
-              behavior: ScrollConfiguration.of(context).copyWith(
-                dragDevices: {
-                  ui.PointerDeviceKind.touch,
-                  ui.PointerDeviceKind.mouse,
-                  ui.PointerDeviceKind.stylus,
-                  ui.PointerDeviceKind.trackpad,
-                },
+              // ── 十神 ──
+              ResultSection(
+                title: '十神关系',
+                subtitle: '以日干为基准',
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: r.shiShenMap.entries
+                      .where((e) => e.key != '日主')
+                      .map((e) {
+                    final label = e.key.contains(':')
+                        ? '${e.key.split(':')[0]}:${e.key.split(':')[1]}'
+                        : e.key;
+                    return _tag('$label → ${e.value}', p, t);
+                  }).toList(),
+                ),
               ),
-              child: Scrollbar(
-                controller: _daYunScrollCtrl,
-                thumbVisibility: true,
-                interactive: true,
-                radius: const Radius.circular(8),
-                child: SingleChildScrollView(
-                  controller: _daYunScrollCtrl,
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
+
+              // ── 命局要点：胎元 / 旬空 / 司令藏干 / 地支刑冲合害 ──
+              ResultSection(
+                title: '命局要点',
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ResultKvRow(
+                      label: '胎元',
+                      value: '${_calcTaiYuan(r)}（月柱顺推：干+1、支+3）',
+                    ),
+                    if (r.kongWang.isNotEmpty) ...[
+                      Divider(height: 1, color: line),
+                      ResultKvRow(label: '旬空', value: r.kongWang.join(' ')),
+                    ],
+                    Divider(height: 1, color: line),
+                    ResultKvRow(
+                      label: '司令藏干',
+                      value: '${r.monthZhu.diZhi}月：'
+                          '${_yueLingSiLing[r.monthZhu.diZhi] ?? '（当月资料待补）'}',
+                    ),
+                    const SizedBox(height: 8),
+                    Text('地支刑冲合害',
+                        style: TextStyle(fontSize: 12.5, color: t.withAlpha(160))),
+                    const SizedBox(height: 6),
+                    _rowWrap(_analyzeDiZhiRelations(r)
+                        .map((s) => _tag(s, p, t))
+                        .toList()),
+                  ],
+                ),
+              ),
+
+              // ── 大运（横向滚动 + 五行走势，无卡片）──
+              if (r.daYun.isNotEmpty)
+                ResultSection(
+                  title: '大运',
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // 当前虚岁 → 定位当前大运
-                      ...(() {
-                        final xuSui = DateTime.now().year - r.birth.year + 1;
-                        final curIdx = r.daYun.lastIndexWhere((d) => d.startAge <= xuSui);
-                        return r.daYun.asMap().entries.map((e) {
-                          final i = e.key;
-                          final dy = e.value;
-                          final isCur = i == curIdx;
-                          final ganWx = _ganZhiWx(dy.tianGan);
-                          final ganColor = _wxColors[ganWx] ?? t;
-                          return Container(
-                            width: 76,
-                            margin: const EdgeInsets.only(right: 6),
-                            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-                            decoration: BoxDecoration(
-                              color: isCur
-                                  ? p.withAlpha(22)
-                                  : (Theme.of(context).colorScheme.surfaceContainerHighest),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                  color: isCur ? p : ganColor.withAlpha(80),
-                                  width: isCur ? 2 : 1),
+                      // 桌面/窄屏可横向滚动：允许鼠标/触控板拖拽 + 可见滚动条可拖拽拇指，
+                      // 避免外层垂直滚动吞掉水平滚动手势导致"显示不全且无法左右滑动"。
+                      ScrollConfiguration(
+                        behavior: ScrollConfiguration.of(context).copyWith(
+                          dragDevices: {
+                            ui.PointerDeviceKind.touch,
+                            ui.PointerDeviceKind.mouse,
+                            ui.PointerDeviceKind.stylus,
+                            ui.PointerDeviceKind.trackpad,
+                          },
+                        ),
+                        child: Scrollbar(
+                          controller: _daYunScrollCtrl,
+                          thumbVisibility: true,
+                          interactive: true,
+                          radius: const Radius.circular(8),
+                          child: SingleChildScrollView(
+                            controller: _daYunScrollCtrl,
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
+                              children: _daYunColumns(r, t, p, line),
                             ),
-                            child: Column(
-                              children: [
-                                Text('${dy.startAge}岁',
-                                    style: TextStyle(
-                                        fontSize: 12.5,
-                                        color: isCur ? p : t.withAlpha(150),
-                                        fontWeight: isCur ? FontWeight.bold : FontWeight.normal)),
-                                const SizedBox(height: 2),
-                                Text(dy.ganZhi,
-                                    style: TextStyle(
-                                        fontSize: 17,
-                                        fontWeight: FontWeight.bold,
-                                        color: ganColor)),
-                                Text(isCur ? '● 当前运' : (dy.naYin ?? ''),
-                                    style: TextStyle(
-                                        fontSize: 11,
-                                        color: isCur ? p : t.withAlpha(130))),
-                              ],
-                            ),
-                          );
-                        });
-                      })(),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      // 大运五行走势图
+                      _DaYunTrendChart(
+                        daYun: r.daYun,
+                        plotColor: p,
+                        textColor: t,
+                      ),
                     ],
                   ),
                 ),
-              ),
-            ),
-            const SizedBox(height: 12),
-            // 大运五行走势图
-            _DaYunTrendChart(
-              daYun: r.daYun,
-              plotColor: p,
-              textColor: t,
-            ),
-            const SizedBox(height: 12),
-          ],
 
-          // ── 流年 ──
-          if (r.liuNian != null) ...[
-            _sectionHeader(p, '当年流年'),
-            Container(
-              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: b.withAlpha(60)),
-              ),
-              child: Row(children: [
-                const Icon(Icons.calendar_month_outlined, size: 18, color: Colors.deepOrange),
-                const SizedBox(width: 8),
-                Text('流年：', style: TextStyle(fontSize: 14.5, color: t)),
-                Text(r.liuNian!,
-                    style: TextStyle(
-                        fontSize: 19, fontWeight: FontWeight.bold, color: p)),
-              ]),
-            ),
-            const SizedBox(height: 12),
-          ],
+              const SizedBox(height: 16),
+            ],
+          ),
+        ),
 
-              ],   // close inner children
-            ),   // close inner Column
-          ),   // close RepaintBoundary
-
-          // ── 截图专用紧凑模板（屏幕外，按需构建）──
-          if (_showBaziTemplate)
-            ScreenshotSource(
-              boundaryKey: _baziScreenshotKey,
+        // ── 截图专用紧凑模板（屏幕外，按需构建）──
+        if (_showBaziTemplate)
+          ScreenshotSource(
+            boundaryKey: _baziScreenshotKey,
             child: BaziScreenshotTemplate(
               birthText: '${r.birth.year}年${r.birth.month}月${r.birth.day}日 '
-                  '${_hourOptions[_hourIndex].replaceAll('\n', '（')} · ${r.isMale ? '男' : '女'}',
+                  '${_birthTimeLabel()} · ${r.isMale ? '男' : '女'}',
               result: r,
             ),
           ),
 
-          // ── 操作区（与六爻统一 2×2）──
-          ResultActionGrid(
-            onClear: () => context.read<BaziProvider>().clear(),
-            onCopy: () => _shareResult(context, r),
-            onSaveCase: () => _saveBaziResult(context, r),
-            onSaveImage: () => _saveImage(_baziScreenshotKey, context),
-            savingImage: _savingImage,
-          ),
-          const ResultHint(),
-          const SizedBox(height: 24),
-        ],
-      ),
+        // ── 操作区（与六爻统一 2×2）──
+        ResultActionGrid(
+          onClear: () => context.read<BaziProvider>().clear(),
+          onCopy: () => _shareResult(context, r),
+          onSaveCase: () => _saveBaziResult(context, r),
+          onSaveImage: () => _saveImage(_baziScreenshotKey, context),
+          savingImage: _savingImage,
+        ),
+        const ResultHint(),
+        const SizedBox(height: 24),
+      ],
     );
   }
 
-  /// 四柱单张卡片
-  Widget _pillarCard(String label, SiZhu zhu, Color p, Color t, Color c,
-      Color b, bool dark, {bool isRiZhu = false}) {
-    return Expanded(
-      child: Container(
-        decoration: BoxDecoration(
-          color: isRiZhu
-              ? p.withAlpha(15)
-              : AppSurfaces.card(Theme.of(context).colorScheme),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: isRiZhu ? p : b.withAlpha(50),
-            width: isRiZhu ? 1.5 : 1,
-          ),
-        ),
-        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
+  /// 出生时辰 / 精确时刻文案（结果信息与截图共用）
+  String _birthTimeLabel() {
+    final hourName = PaipanHourChips.hourNames[_hourIndex];
+    if (_preciseMode && _birthTime != null) {
+      final hh = _birthTime!.hour.toString().padLeft(2, '0');
+      final mm = _birthTime!.minute.toString().padLeft(2, '0');
+      return '$hh:$mm（$hourName时）';
+    }
+    return '$hourName时（${PaipanHourChips.hourRanges[_hourIndex]}）';
+  }
+
+  /// 五行旺衰 5 列平铺（列间细竖线，不套圆角盒子）
+  Widget _wuXingWangShuaiRow(BaziResult r, Color t, Color line) {
+    final entries = r.wuXingWangShuai.entries.toList();
+    final children = <Widget>[];
+    for (var i = 0; i < entries.length; i++) {
+      final e = entries[i];
+      final wc = _wxColors[e.key] ?? t;
+      final sc = _wangShuaiColors[e.value] ?? t;
+      if (i > 0) children.add(Container(width: 1, height: 34, color: line));
+      children.add(Expanded(
         child: Column(
           children: [
-            Text(label,
-                style: TextStyle(fontSize: 14.5, color: t.withAlpha(140))),
-            const SizedBox(height: 6),
-            // 天干 + 地支（可点击查看参考）
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+            Text(e.key,
+                style: TextStyle(
+                    fontSize: 19, fontWeight: FontWeight.bold, color: wc)),
+            const SizedBox(height: 2),
+            Text(e.value,
+                style: TextStyle(
+                    fontSize: 14.5, fontWeight: FontWeight.w500, color: sc)),
+          ],
+        ),
+      ));
+    }
+    return Row(children: children);
+  }
+
+  /// 大运平铺列（当前运主色加粗 + 「● 当前运」标记）
+  List<Widget> _daYunColumns(BaziResult r, Color t, Color p, Color line) {
+    final xuSui = DateTime.now().year - r.birth.year + 1;
+    final curIdx = r.daYun.lastIndexWhere((d) => d.startAge <= xuSui);
+    final children = <Widget>[];
+    for (var i = 0; i < r.daYun.length; i++) {
+      final dy = r.daYun[i];
+      final isCur = i == curIdx;
+      final ganColor = _wxColors[_ganZhiWx(dy.tianGan)] ?? t;
+      if (i > 0) {
+        children.add(Container(
+          width: 1,
+          height: 54,
+          color: line,
+          margin: const EdgeInsets.symmetric(horizontal: 4),
+        ));
+      }
+      children.add(SizedBox(
+        width: 72,
+        child: Column(
+          children: [
+            Text('${dy.startAge}岁',
+                style: TextStyle(
+                    fontSize: 12.5,
+                    color: isCur ? p : t.withAlpha(150),
+                    fontWeight: isCur ? FontWeight.bold : FontWeight.normal)),
+            const SizedBox(height: 2),
+            Text(dy.ganZhi,
+                style: TextStyle(
+                    fontSize: 17, fontWeight: FontWeight.bold, color: ganColor)),
+            Text(isCur ? '● 当前运' : (dy.naYin ?? ''),
+                style: TextStyle(
+                    fontSize: 11, color: isCur ? p : t.withAlpha(130))),
+          ],
+        ),
+      ));
+    }
+    return children;
+  }
+
+  /// 四柱平铺列（无圆角背景/边框；日柱用主色强调文字）
+  Widget _pillarColumn(String label, SiZhu zhu, Color t, Color p, bool dark,
+      {bool isRiZhu = false}) {
+    return Expanded(
+      child: Column(
+        children: [
+          Text(label,
+              style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: isRiZhu ? FontWeight.w600 : FontWeight.normal,
+                  color: isRiZhu ? p : t.withAlpha(150))),
+          const SizedBox(height: 4),
+          // 天干 / 地支（均可点击查看参考）
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
                 GestureDetector(
                   onTap: () => _showGanRef(context, zhu.tianGan, t, p, dark),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: isRiZhu ? p.withAlpha(20) : t.withAlpha(10),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
+                  child: Padding(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
                     child: Text(zhu.tianGan,
                         style: TextStyle(
                             fontSize: 28,
@@ -2027,8 +1676,9 @@ class _BaziPageState extends State<BaziPage> {
                 ),
                 GestureDetector(
                   onTap: () => _showZhiRef(context, zhu.diZhi, t, p, dark),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                  child: Padding(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
                     child: Text(zhu.diZhi,
                         style: TextStyle(
                             fontSize: 28,
@@ -2038,58 +1688,74 @@ class _BaziPageState extends State<BaziPage> {
                 ),
               ],
             ),
-            const SizedBox(height: 4),
-            Text('${zhu.tianGan}${zhu.diZhi} · ${zhu.wuXing}',
-                style: TextStyle(fontSize: 14.5, color: t.withAlpha(170))),
-            if (zhu.naYin != null) ...[
-              const SizedBox(height: 2),
-              Text('纳音 ${zhu.naYin}',
-                  style: TextStyle(fontSize: 13.5, color: t.withAlpha(140))),
-            ],
+          ),
+          const SizedBox(height: 2),
+          Text('五行 ${zhu.wuXing}',
+              style: TextStyle(fontSize: 12.5, color: t.withAlpha(170))),
+          if (zhu.naYin != null) ...[
+            const SizedBox(height: 2),
+            Text('纳音 ${zhu.naYin}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 11.5, color: t.withAlpha(140))),
           ],
-        ),
+        ],
       ),
     );
   }
 
-  /// 藏干行
+  /// 四柱列间细竖线
+  Widget _pillarDivider(Color color) {
+    return Container(
+      width: 1,
+      height: 72,
+      color: color,
+      margin: const EdgeInsets.symmetric(horizontal: 4),
+    );
+  }
+
+  /// 藏干行（行间用细 Divider 分隔，不再套 Card）
   Widget _cangGanRow(String label, Map<String, String> cangGan, Color p, Color t) {
     final items = cangGan.entries
         .where((e) => e.value != '无' && e.value.isNotEmpty)
         .toList();
-    return Row(
-      children: [
-        SizedBox(
-          width: 48,
-          child: Text(label,
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: p)),
-        ),
-        if (items.isEmpty)
-          Expanded(
-            child: Text('无',
-                style: TextStyle(fontSize: 12, color: t.withAlpha(120))),
-          )
-        else
-          Expanded(
-            child: Row(
-              children: items.map((e) {
-                return Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: Text('${e.key}:${e.value}',
-                      style: TextStyle(fontSize: 12, color: t)),
-                );
-              }).toList(),
-            ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 7),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 48,
+            child: Text(label,
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: p)),
           ),
-      ],
+          if (items.isEmpty)
+            Expanded(
+              child: Text('无',
+                  style: TextStyle(fontSize: 12, color: t.withAlpha(120))),
+            )
+          else
+            Expanded(
+              child: Row(
+                children: items.map((e) {
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: Text('${e.key}:${e.value}',
+                        style: TextStyle(fontSize: 12, color: t)),
+                  );
+                }).toList(),
+              ),
+            ),
+        ],
+      ),
     );
   }
 
   /// 开始八字排盘（含日志记录）
   Future<void> _startPaipan(BaziProvider bp) async {
-    // 精确时刻（可选）+ 晚子时换日（设置项）
+    // 晚子时换日走设置项
     final wanZiShi = context.read<SettingsProvider>().wanZiShi;
-    final precise = _birthTime != null;
+    // 精确时刻仅在「精确时刻」模式下生效，否则按所选时辰推算
+    final precise = _preciseMode && _birthTime != null;
     final birth = precise
         ? DateTime(_birth!.year, _birth!.month, _birth!.day,
             _birthTime!.hour, _birthTime!.minute)
@@ -2190,7 +1856,6 @@ class _BaziPageState extends State<BaziPage> {
     );
   }
 
-  /// 区域标题
   /// 胎元：月柱天干顺推1位、地支顺推3位（安命之本，反映先天禀赋）
   String _calcTaiYuan(BaziResult r) {
     const gan = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸'];
@@ -2201,18 +1866,6 @@ class _BaziPageState extends State<BaziPage> {
     final zi = zhi.indexOf(monthZhi);
     if (gi < 0 || zi < 0) return '—';
     return '${gan[(gi + 1) % 10]}${zhi[(zi + 3) % 12]}';
-  }
-
-  Widget _sectionHeader(Color p, String title) {
-    final scheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8, top: 6),
-      child: Text(
-        title,
-        style: TextStyle(
-            fontSize: 17, fontWeight: FontWeight.w600, color: scheme.onSurface),
-      ),
-    );
   }
 
   /// 标签
@@ -2388,36 +2041,30 @@ class _DaYunTrendChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (daYun.isEmpty) return const SizedBox.shrink();
-    return Container(
-      padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('五行走势',
-              style: TextStyle(fontSize: 11, color: textColor.withAlpha(180))),
-          const SizedBox(height: 8),
-          SizedBox(
-            height: 90,
-            width: double.infinity,
-            child: CustomPaint(
-              painter: _TrendPainter(
-                values: daYun.map((dy) {
-                  final wx = _ganWx(dy.tianGan);
-                  return _wxOrder.indexOf(wx);
-                }).toList(),
-                wxs: daYun.map((dy) => _ganWx(dy.tianGan)).toList(),
-                ages: daYun.map((dy) => dy.startAge).toList(),
-                lineColor: plotColor,
-                textColor: textColor,
-              ),
+    // 直接平铺在结果页背景上（不再套圆角背景 Container）
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('五行走势',
+            style: TextStyle(fontSize: 11, color: textColor.withAlpha(180))),
+        const SizedBox(height: 8),
+        SizedBox(
+          height: 90,
+          width: double.infinity,
+          child: CustomPaint(
+            painter: _TrendPainter(
+              values: daYun.map((dy) {
+                final wx = _ganWx(dy.tianGan);
+                return _wxOrder.indexOf(wx);
+              }).toList(),
+              wxs: daYun.map((dy) => _ganWx(dy.tianGan)).toList(),
+              ages: daYun.map((dy) => dy.startAge).toList(),
+              lineColor: plotColor,
+              textColor: textColor,
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
