@@ -69,7 +69,8 @@ class _CalendarPageState extends State<CalendarPage> {
           _buildMonthGrid(cal, p, t),
           if (cal.selectedDay != null)
             _DayDetailPanel(day: cal.selectedDay!, p: p, t: t),
-          const SizedBox(height: 16),
+          // 让出底部悬浮导航高度（extendBody 下内容会延伸到 Dock 下方）
+          SizedBox(height: 16 + MediaQuery.paddingOf(ctx).bottom),
         ],
       ),
     );
@@ -84,6 +85,8 @@ class _CalendarPageState extends State<CalendarPage> {
         Expanded(
           flex: 3,
           child: SingleChildScrollView(
+            padding: EdgeInsets.only(
+                bottom: MediaQuery.paddingOf(ctx).bottom + 8),
             child: _buildMonthGrid(cal, p, t),
           ),
         ),
@@ -92,7 +95,8 @@ class _CalendarPageState extends State<CalendarPage> {
           flex: 4,
           child: cal.selectedDay != null
               ? SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  padding: EdgeInsets.fromLTRB(
+                      8, 0, 8, MediaQuery.paddingOf(ctx).bottom + 16),
                   child: _DayDetailPanel(
                     day: cal.selectedDay!,
                     p: p,

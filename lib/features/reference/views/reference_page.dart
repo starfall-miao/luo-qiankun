@@ -258,7 +258,7 @@ class _GuaCiTabState extends State<_GuaCiTab> {
           child: filtered.isEmpty
               ? Center(child: Text('未找到匹配的卦', style: TextStyle(color: theme.colorScheme.onSurfaceVariant)))
               : ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                  padding: EdgeInsets.fromLTRB(16, 4, 16, 24 + MediaQuery.paddingOf(context).bottom),
                   itemCount: filtered.length,
                   separatorBuilder: (_, __) => const SizedBox(height: 10),
                   itemBuilder: (ctx, i) => _buildGuaCard(context, theme, filtered[i], i),
@@ -521,7 +521,7 @@ class _NaYinTab extends StatelessWidget {
     final wxOrder = ['金', '木', '水', '火', '土'];
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+      padding: EdgeInsets.fromLTRB(16, 12, 16, 24 + MediaQuery.paddingOf(context).bottom),
       children: [
         Card(
           color: theme.colorScheme.primaryContainer,
@@ -622,7 +622,7 @@ class _XingXiuTab extends StatelessWidget {
     final dirOrder = ['东', '北', '西', '南'];
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+      padding: EdgeInsets.fromLTRB(16, 12, 16, 24 + MediaQuery.paddingOf(context).bottom),
       children: [
         Card(
           color: theme.colorScheme.primaryContainer,
@@ -761,7 +761,7 @@ class _XiangYiTabState extends State<_XiangYiTab> {
 
   Widget _buildAllCategories(ThemeData theme, List<String> guaNames) {
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+      padding: EdgeInsets.fromLTRB(16, 12, 16, 24 + MediaQuery.paddingOf(context).bottom),
       children: guaNames.map((guaName) {
         final data = baguaXiangYi[guaName]!;
         final sym = _guaSymbols[guaName] ?? '';
@@ -829,7 +829,7 @@ class _XiangYiTabState extends State<_XiangYiTab> {
   Widget _buildCategoryDetail(ThemeData theme, String category) {
     final t = theme.colorScheme.onSurface;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+      padding: EdgeInsets.fromLTRB(16, 12, 16, 24 + MediaQuery.paddingOf(context).bottom),
       children: [
         Card(
           color: theme.colorScheme.primaryContainer,
@@ -894,7 +894,7 @@ class _QinXingTab extends StatelessWidget {
     };
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+      padding: EdgeInsets.fromLTRB(16, 12, 16, 24 + MediaQuery.paddingOf(context).bottom),
       children: [
         Card(
           child: Padding(
@@ -1061,7 +1061,7 @@ class _ShenShaTabState extends State<_ShenShaTab> {
         const SizedBox(height: 4),
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+            padding: EdgeInsets.fromLTRB(16, 12, 16, 24 + MediaQuery.paddingOf(context).bottom),
             children: list.map((s) => Card(
               margin: const EdgeInsets.only(bottom: 10),
               child: ExpansionTile(
@@ -1155,7 +1155,7 @@ class _DongBianTabState extends State<_DongBianTab> {
         const SizedBox(height: 4),
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+            padding: EdgeInsets.fromLTRB(16, 12, 16, 24 + MediaQuery.paddingOf(context).bottom),
             children: list.map((d) => Card(
               margin: const EdgeInsets.only(bottom: 10),
               child: ExpansionTile(
@@ -1202,7 +1202,7 @@ class _DaLiuRenTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+      padding: EdgeInsets.fromLTRB(16, 12, 16, 24 + MediaQuery.paddingOf(context).bottom),
       children: [
         _refSectionTitle('入门概念', theme),
         for (final c in daliurenConcepts)
@@ -1304,7 +1304,7 @@ class _XiaoLiuRenTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+      padding: EdgeInsets.fromLTRB(16, 12, 16, 24 + MediaQuery.paddingOf(context).bottom),
       children: [
         Card(
           child: Padding(

@@ -21,6 +21,7 @@ import '../users/views/user_profile_page.dart';
 import '../users/providers/user_provider.dart';
 import 'views/tutorial_page.dart';
 import 'views/data_management_page.dart';
+import '../update/update_page.dart';
 
 /// 默认 AI 系统提示词（设置页预览/编辑预填用，与解卦时默认一致）
 const kDefaultPromptTemplate = '你是六爻/梅花解卦专家。'
@@ -57,7 +58,14 @@ class _SettingsPageState extends State<SettingsPage> {
           builder: (ctx, constraints) {
             final width = constraints.maxWidth;
             final list = ListView(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              // 底部额外留出 MediaQuery.padding.bottom：主框架开启了 Scaffold.extendBody，
+              // 内容区会延伸到悬浮 Dock 下方，避免最后一项被 Dock 遮挡。
+              padding: EdgeInsets.fromLTRB(
+                16,
+                12,
+                16,
+                12 + MediaQuery.paddingOf(ctx).bottom,
+              ),
               children: [
                 // 👤 用户画像（置顶）
                 _buildSectionHeader('用户画像', icon: LucideIcons.users),
@@ -168,6 +176,17 @@ class _SettingsPageState extends State<SettingsPage> {
                 _buildSectionHeader('信息', icon: LucideIcons.info),
                 const SizedBox(height: 8),
                 _buildAboutButton(theme),
+                const SizedBox(height: 8),
+                // 检查更新（应用内更新 + 镜像下载）
+                _buildSettingsRow(
+                  icon: Icons.system_update,
+                  title: '检查更新',
+                  subtitle: '当前 v${AppConstants.appVersion}'
+                      '${AppConstants.appBuildNumber.trim().isNotEmpty ? ' · 构建 ${AppConstants.appBuildNumber.trim()}' : ''}',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const UpdatePage()),
+                  ),
+                ),
                 const SizedBox(height: 8),
                 // 使用引导（重新查看）
                 _buildSettingsRow(

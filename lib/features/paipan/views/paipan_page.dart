@@ -84,7 +84,16 @@ class _PaipanPageState extends State<PaipanPage> with SingleTickerProviderStateM
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final tp = context.watch<ThemeProvider>();
+    // 只订阅本页用到的状态：侧栏展开等无关通知不再重建排盘页。
+    final tp = context.read<ThemeProvider>();
+    final view = context.select<ThemeProvider,
+        ({bool immersive, bool dark, bool renderDebug})>(
+      (t) => (
+        immersive: t.immersiveMode,
+        dark: t.isDarkMode,
+        renderDebug: t.renderDebug,
+      ),
+    );
     final pr = context.watch<PaipanProvider>();
     final scheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
@@ -95,10 +104,10 @@ class _PaipanPageState extends State<PaipanPage> with SingleTickerProviderStateM
 
     return AppPage(
       title: '排盘',
-      showHeader: !tp.immersiveMode,
+      showHeader: !view.immersive,
       actions: [
         AppActionButton(
-          icon: tp.isDarkMode
+          icon: view.dark
               ? Icons.light_mode_rounded
               : Icons.dark_mode_rounded,
           tooltip: '切换主题',
@@ -109,8 +118,8 @@ class _PaipanPageState extends State<PaipanPage> with SingleTickerProviderStateM
         backgroundColor: scheme.primaryContainer,
         foregroundColor: scheme.onPrimaryContainer,
         elevation: 0,
-        onPressed: () => tp.setImmersiveMode(!tp.immersiveMode),
-        child: Icon(tp.immersiveMode
+        onPressed: () => tp.setImmersiveMode(!view.immersive),
+        child: Icon(view.immersive
             ? Icons.fullscreen_exit_rounded
             : Icons.fullscreen_rounded),
       ),
@@ -118,7 +127,7 @@ class _PaipanPageState extends State<PaipanPage> with SingleTickerProviderStateM
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // 渲染检测条（仅调试模式显示）
-          if (tp.renderDebug && !tp.immersiveMode)
+          if (view.renderDebug && !view.immersive)
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 2, 20, 6),
               child: Container(
@@ -141,7 +150,7 @@ class _PaipanPageState extends State<PaipanPage> with SingleTickerProviderStateM
               ),
             ),
           // 术数切换：胶囊分段控件
-          if (!tp.immersiveMode)
+          if (!view.immersive)
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
               child: SingleChildScrollView(
@@ -170,11 +179,13 @@ class _PaipanPageState extends State<PaipanPage> with SingleTickerProviderStateM
               builder: (ctx, constraints) {
                 final width = constraints.maxWidth;
                 final horizontalPadding = width >= 600 ? 32.0 : 16.0;
-                // 五种术数全部保留在树上（IndexedStack）：切换术数时
-                // 小六壬/大六壬/八字的输入与结果不再丢失。
+                // 五种术数按需挂载后保留（AppLazyIndexedStack）：切换术数时
+                // 小六壬/大六壬/八字的输入与结果不再丢失，且首屏不必构建全部五套界面。
+                // 底部多留出悬浮导航高度，内容可滚到 Dock 下方并被毛玻璃模糊。
+                final bottomInset = MediaQuery.paddingOf(ctx).bottom;
                 Widget scrollWrap(Widget child) => SingleChildScrollView(
                       padding: EdgeInsets.fromLTRB(
-                          horizontalPadding, 12, horizontalPadding, 36),
+                          horizontalPadding, 12, horizontalPadding, 36 + bottomInset),
                       child: Center(
                         // 桌面宽屏时限制最大宽度，避免文字行过长影响阅读
                         child: ConstrainedBox(
@@ -190,13 +201,9 @@ class _PaipanPageState extends State<PaipanPage> with SingleTickerProviderStateM
                   scrollWrap(const XiaoLiuRenPage()),
                   scrollWrap(const DaLiuRenPage()),
                 ];
-                return IndexedStack(
+                return AppLazyIndexedStack(
                   index: _tabIndex,
-                  children: [
-                    // 非当前术数暂停动画 ticker（光标闪烁/动画控制器），减少无谓重绘
-                    for (var i = 0; i < views.length; i++)
-                      TickerMode(enabled: i == _tabIndex, child: views[i]),
-                  ],
+                  children: views,
                 );
               },
             ),

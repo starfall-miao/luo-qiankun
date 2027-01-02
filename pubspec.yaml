@@ -64,6 +64,9 @@ dependencies:
   # HTTP client for AI API calls
   http: ^1.2.2
 
+  # ZIP 解压（桌面端一键更新：解压下载的 release zip 并替换安装目录）
+  archive: ^3.6.1
+
   # File picker for save dialog（13.x 的 android 模块按 compileSdk 36 编译，
   # 与 Flutter 3.50 的 flutter_plugin_android_lifecycle 要求一致）
   file_picker: ^13.3.3

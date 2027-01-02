@@ -65,7 +65,16 @@ class AppPage extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
-    return AnnotatedRegion<SystemUiOverlayStyle>(
+    final media = MediaQuery.of(context);
+    // 主框架开启 extendBody 后，页面拿到的 padding.bottom 包含悬浮导航高度，
+    // 但内层 Scaffold 的 FAB 与悬浮 SnackBar 只按 viewPadding 定位。
+    // 把 viewPadding.bottom 抬到与 padding.bottom 一致，二者都会自动避开 Dock。
+    final liftedViewPadding = media.padding.bottom > media.viewPadding.bottom
+        ? media.viewPadding.copyWith(bottom: media.padding.bottom)
+        : media.viewPadding;
+    return MediaQuery(
+      data: media.copyWith(viewPadding: liftedViewPadding),
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
         statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
@@ -134,6 +143,7 @@ class AppPage extends StatelessWidget {
             ),
           ),
         ),
+      ),
       ),
     );
   }
@@ -544,6 +554,8 @@ class AppGlass extends StatelessWidget {
     this.blur = 26,
     this.opacity = 0.72,
     this.borderColor,
+    this.tintColor,
+    this.backdrop,
   });
 
   final Widget child;
@@ -552,26 +564,93 @@ class AppGlass extends StatelessWidget {
   final double opacity;
   final Color? borderColor;
 
+  /// 玻璃底色，默认取主题 surface（浮层/导航用）。
+  final Color? tintColor;
+
+  /// 可选的“后方底纹”：会被 [BackdropFilter] 模糊，用于侧栏这类
+  /// 背后没有真实页面内容的玻璃面板。
+  final Widget? backdrop;
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final alpha = (opacity * 255).round().clamp(0, 255).toInt();
+    final glass = BackdropFilter(
+      filter: ui.ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: (tintColor ?? scheme.surface).withAlpha(alpha),
+          borderRadius: borderRadius,
+          border: Border.all(
+            color: (borderColor ?? scheme.outlineVariant).withAlpha(110),
+            width: 0.8,
+          ),
+        ),
+        child: child,
+      ),
+    );
+    if (backdrop == null) {
+      return ClipRRect(borderRadius: borderRadius, child: glass);
+    }
     return ClipRRect(
       borderRadius: borderRadius,
-      child: BackdropFilter(
-        filter: ui.ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: scheme.surface.withAlpha(alpha),
-            borderRadius: borderRadius,
-            border: Border.all(
-              color: (borderColor ?? scheme.outlineVariant).withAlpha(110),
-              width: 0.8,
-            ),
-          ),
-          child: child,
-        ),
+      child: Stack(
+        fit: StackFit.passthrough,
+        children: [
+          Positioned.fill(child: backdrop!),
+          glass,
+        ],
       ),
+    );
+  }
+}
+
+/// 懒加载版 IndexedStack：未访问过的页面先不挂载，访问过后保留状态。
+/// 非当前页关闭 Ticker，避免离屏动画/加载圈持续驱动帧。
+class AppLazyIndexedStack extends StatefulWidget {
+  const AppLazyIndexedStack({
+    super.key,
+    required this.index,
+    required this.children,
+  });
+
+  final int index;
+  final List<Widget> children;
+
+  @override
+  State<AppLazyIndexedStack> createState() => _AppLazyIndexedStackState();
+}
+
+class _AppLazyIndexedStackState extends State<AppLazyIndexedStack> {
+  late final Set<int> _mounted;
+
+  @override
+  void initState() {
+    super.initState();
+    _mounted = <int>{widget.index};
+  }
+
+  @override
+  void didUpdateWidget(covariant AppLazyIndexedStack oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.index != widget.index) {
+      _mounted.add(widget.index);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return IndexedStack(
+      index: widget.index,
+      children: [
+        for (var i = 0; i < widget.children.length; i++)
+          TickerMode(
+            enabled: i == widget.index,
+            child: _mounted.contains(i)
+                ? widget.children[i]
+                : const SizedBox.shrink(),
+          ),
+      ],
     );
   }
 }

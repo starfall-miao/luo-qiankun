@@ -82,3 +82,20 @@
 1. 推送到 `main` 触发「全平台编译（已签名 Release APK）」。
 2. `analyze` 作业执行 `flutter analyze --no-fatal-infos` 与 `flutter test`。
 3. 通过后由后续 Android / 桌面 / iOS 作业产出安装包。
+
+## 8. v1.3.x 界面修复（2027-01）
+
+- **竖屏只剩导航栏**：`Scaffold.bottomNavigationBar` 给子组件的是「宽固定、高 0..整屏」的宽松约束，
+  悬浮 Dock 外层原先用 `Center` 会撑满整屏，把 body 挤成 0 高。现改用 `Align(heightFactor: 1)` 收紧高度。
+- **毛玻璃生效**：主框架 `Scaffold.extendBody = true`，页面内容延伸到 Dock 下方，`AppGlass` 的
+  `BackdropFilter` 直接模糊滚动中的页面内容；桌面侧栏改用 `AppGlass` + 内置光斑底纹（`_SidebarAurora`），
+  亚克力开关开启/关闭有可见差异。
+- **底部让位**：五个主页面滚动区按 `MediaQuery.padding.bottom` 追加底部留白；`AppPage` 把多出的底部
+  padding 同步到 `viewPadding`，内层 Scaffold 的 FAB 与浮动 SnackBar 自动避开 Dock。
+- **性能**：`AppTheme` 缓存 ThemeData（不再每次重建都 `ColorScheme.fromSeed`）；`QianKunYiApp` 改用
+  `Selector2` 只订阅外观字段；主页面与五种术数改为 `AppLazyIndexedStack` 懒加载（访问后保留状态，
+  非当前页 `TickerMode` 关闭）；滚动条常显仅桌面端；排盘页只订阅用到的 ThemeProvider 字段。
+- **图标**：基于 CyanAutumn 原画重出 1024 母版，Android 增加自适应图标（mipmap-anydpi-v26）与
+  108dp 前景，iOS 按 Contents.json 全量重出（无 alpha），macOS 与 Windows 多尺寸 ico 同步更新；
+  应用内图标使用 `FilterQuality.high`。
+- **应用内更新**：检查更新、一键更新与内置镜像站见 [update.md](update.md)。

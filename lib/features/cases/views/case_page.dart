@@ -131,7 +131,9 @@ class _CasePageState extends State<CasePage> {
                         builder: (ctx, constraints) {
                           final width = constraints.maxWidth;
                           final list = ListView.separated(
-                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                            // 让出底部悬浮导航高度（内容延伸到 Dock 下方）
+                            padding: EdgeInsets.fromLTRB(
+                                16, 8, 16, 24 + MediaQuery.paddingOf(ctx).bottom),
                             itemCount: cases.length,
                             separatorBuilder: (_, __) =>
                                 const Divider(height: 4),

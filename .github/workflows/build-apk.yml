@@ -77,7 +77,7 @@ jobs:
       # Release APK（已签名）
       # fat APK：内含 arm64+arm32+x86_64 三套 so，体积最大，作通用兜底
       - name: 🏗️ 构建 Release APK（通用 fat 包）
-        run: flutter build apk --release --build-number=${{ env.BUILD_NUMBER }}
+        run: flutter build apk --release --build-number=${{ env.BUILD_NUMBER }} --dart-define=APP_BUILD_NUMBER=${{ env.BUILD_NUMBER }}
       - uses: actions/upload-artifact@v4
         with:
           name: android-release-apk
@@ -87,7 +87,7 @@ jobs:
       # 拆分单架构 APK：每包只含一套 so，比 fat 包小一大半。
       # 用户按机型下载对应架构即可（现代真机基本全是 arm64）。
       - name: 🏗️ 构建拆分架构 APK（arm64 / arm32）
-        run: flutter build apk --release --split-per-abi --build-number=${{ env.BUILD_NUMBER }}
+        run: flutter build apk --release --split-per-abi --build-number=${{ env.BUILD_NUMBER }} --dart-define=APP_BUILD_NUMBER=${{ env.BUILD_NUMBER }}
       - uses: actions/upload-artifact@v4
         with:
           name: android-release-apk-split
@@ -97,7 +97,7 @@ jobs:
       # Debug APK（未签名，备用，非必过）
       - name: 🏗️ 构建 Debug APK
         continue-on-error: true
-        run: flutter build apk --debug --build-number=${{ env.BUILD_NUMBER }}
+        run: flutter build apk --debug --build-number=${{ env.BUILD_NUMBER }} --dart-define=APP_BUILD_NUMBER=${{ env.BUILD_NUMBER }}
       - uses: actions/upload-artifact@v4
         continue-on-error: true
         with:
@@ -124,7 +124,7 @@ jobs:
       - name: Drift 代码生成
         run: dart run build_runner build
       - name: 🏗️ 构建 Linux 桌面版
-        run: flutter build linux --release --build-number=${{ env.BUILD_NUMBER }}
+        run: flutter build linux --release --build-number=${{ env.BUILD_NUMBER }} --dart-define=APP_BUILD_NUMBER=${{ env.BUILD_NUMBER }}
       - uses: actions/upload-artifact@v4
         with:
           name: linux-release
@@ -147,7 +147,7 @@ jobs:
       - name: Drift 代码生成
         run: dart run build_runner build
       - name: 🏗️ 构建 Windows 桌面版（Release）
-        run: flutter build windows --release --build-number=${{ env.BUILD_NUMBER }}
+        run: flutter build windows --release --build-number=${{ env.BUILD_NUMBER }} --dart-define=APP_BUILD_NUMBER=${{ env.BUILD_NUMBER }}
       - name: 📦 打包 VC++ 运行时 DLL
         shell: pwsh
         run: |
@@ -182,7 +182,7 @@ jobs:
       - name: Drift 代码生成
         run: dart run build_runner build
       - name: 🏗️ 构建 iOS 真机版
-        run: flutter build ios --release --no-codesign --build-number=${{ env.BUILD_NUMBER }}
+        run: flutter build ios --release --no-codesign --build-number=${{ env.BUILD_NUMBER }} --dart-define=APP_BUILD_NUMBER=${{ env.BUILD_NUMBER }}
       - name: 🔐 自签名并打包 ipa
         run: |
           # 创建临时 keychain 与自签名证书
@@ -242,7 +242,7 @@ jobs:
       - name: 🏗️ 构建 macOS 桌面版（${{ matrix.arch }}）
         env:
           ARCHS: ${{ matrix.xcode_arch }}
-        run: flutter build macos --release --build-number=${{ env.BUILD_NUMBER }}
+        run: flutter build macos --release --build-number=${{ env.BUILD_NUMBER }} --dart-define=APP_BUILD_NUMBER=${{ env.BUILD_NUMBER }}
       - uses: actions/upload-artifact@v4
         with:
           name: macos-release-${{ matrix.arch }}

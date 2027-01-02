@@ -19,37 +19,58 @@ import 'features/calendar/views/calendar_page.dart';
 import 'features/onboarding/views/onboarding_page.dart';
 import 'shared/widgets/spotlight_overlay.dart';
 
+typedef _AppAppearance = ({
+  ThemeMode themeMode,
+  ColorSchemeType colorSchemeType,
+  bool acrylic,
+  double acrylicOpacity,
+  bool pureBlack,
+  bool loaded,
+  bool onboardingDone,
+});
+
 /// 落·乾坤 应用入口 Widget
 class QianKunYiApp extends StatelessWidget {
   const QianKunYiApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Consumer2<ThemeProvider, SettingsProvider>(
-      builder: (context, tp, sp, _) {
+    // 只在本页真正关心的外观字段变化时重建 MaterialApp；侧栏展开、
+    // 字号等设置变化不再触发整套主题重算与整棵路由树重建。
+    return Selector2<ThemeProvider, SettingsProvider, _AppAppearance>(
+      selector: (_, tp, sp) => (
+        themeMode: tp.themeMode,
+        colorSchemeType: tp.colorSchemeType,
+        acrylic: tp.acrylicEffect,
+        acrylicOpacity: tp.acrylicOpacity,
+        pureBlack: tp.pureBlack,
+        loaded: sp.loaded,
+        onboardingDone: sp.onboardingDone,
+      ),
+      builder: (context, s, _) {
         return MaterialApp(
           title: '落·乾坤',
           debugShowCheckedModeBanner: false,
           // 三端滚动适配：桌面端支持鼠标/触控板拖拽，显示滚动条
           scrollBehavior: const AppScrollBehavior(),
-          theme: AppTheme.lightTheme(tp.colorSchemeType,
-              useAcrylic: tp.acrylicEffect,
-              acrylicOpacity: tp.acrylicOpacity,
-              pureBlack: tp.pureBlack),
-          darkTheme: AppTheme.darkTheme(tp.colorSchemeType,
-              useAcrylic: tp.acrylicEffect,
-              acrylicOpacity: tp.acrylicOpacity,
-              pureBlack: tp.pureBlack),
-          themeMode: tp.themeMode,
+          theme: AppTheme.lightTheme(s.colorSchemeType,
+              useAcrylic: s.acrylic,
+              acrylicOpacity: s.acrylicOpacity,
+              pureBlack: s.pureBlack),
+          darkTheme: AppTheme.darkTheme(s.colorSchemeType,
+              useAcrylic: s.acrylic,
+              acrylicOpacity: s.acrylicOpacity,
+              pureBlack: s.pureBlack),
+          themeMode: s.themeMode,
           builder: (ctx, child) => _FontScaled(child: child!),
-          home: !sp.loaded
+          home: !s.loaded
               ? const _AppBootSplash()
-              : !sp.onboardingDone
+              : !s.onboardingDone
                   ? OnboardingPage(
                       onDone: () {
                         // 等待 onboarding_done 落盘后再切主界面，避免桌面端
                         // 刚点完就关闭导致下次启动重复出现引导页
-                        sp.completeOnboarding();
+                        context.read<SettingsProvider>().completeOnboarding();
                       },
                     )
                   : const MainShell(),
@@ -97,6 +118,7 @@ class _AppBootSplash extends StatelessWidget {
                 width: 72,
                 height: 72,
                 fit: BoxFit.cover,
+                filterQuality: FilterQuality.high,
               ),
             ),
             const SizedBox(height: 16),
@@ -282,6 +304,7 @@ class _MainShellState extends State<MainShell> {
     final scheme = theme.colorScheme;
     final width = MediaQuery.sizeOf(context).width;
     final isDesktop = width >= 900;
+    final showMobileNav = !isDesktop && !tp.immersiveMode;
 
     return PopScope(
       // 聚光灯引导期间拦截系统返回键，避免误退出应用
@@ -320,6 +343,9 @@ class _MainShellState extends State<MainShell> {
         children: [
           Scaffold(
             backgroundColor: AppSurfaces.page(scheme),
+            // 内容延伸到导航下方：悬浮 Dock 的毛玻璃才有可模糊的页面内容，
+            // 页面底部会按 MediaQuery.padding.bottom 自行让出 Dock 高度。
+            extendBody: showMobileNav,
             body: Row(
               children: [
                 // 桌面端：左侧导航侧栏
@@ -335,9 +361,8 @@ class _MainShellState extends State<MainShell> {
               ],
             ),
             // 移动端：悬浮胶囊导航 / 停靠底栏
-            bottomNavigationBar: (!isDesktop && !tp.immersiveMode)
-                ? _buildMobileNav(theme, tp)
-                : null,
+            bottomNavigationBar:
+                showMobileNav ? _buildMobileNav(theme, tp) : null,
           ),
           // 聚光灯引导
           if (_spotlightVisible)
@@ -367,24 +392,12 @@ class _MainShellState extends State<MainShell> {
   Widget _buildSidebar(ThemeData theme, ThemeProvider tp) {
     final scheme = theme.colorScheme;
     final expanded = tp.sidebarExpanded;
-    final int alpha = (tp.acrylicOpacity * 255).round().clamp(0, 255).toInt();
     final chrome = AppSurfaces.chrome(scheme);
-    final sidebarColor = tp.acrylicEffect ? chrome.withAlpha(alpha) : chrome;
 
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 250),
-      curve: Curves.easeOutCubic,
-      width: expanded ? 220 : 56,
-      decoration: BoxDecoration(
-        color: sidebarColor,
-        border: Border(
-          right: BorderSide(
-            color: scheme.outlineVariant.withAlpha(120),
-            width: 1,
-          ),
-        ),
-      ),
-      child: ClipRect(
+    // 侧栏内容单独抽出来，便于套在 AppGlass 里；BackdropFilter 只能模糊
+    // 背后真实存在的绘制内容，所以亚克力开启时在底部铺一层彩色光斑底纹，
+    // 模糊后就是毛玻璃质感（关闭时保持原来的纯色 chrome）。
+    final Widget content = ClipRect(
         child: SafeArea(
           right: false,
           child: Column(
@@ -406,6 +419,7 @@ class _MainShellState extends State<MainShell> {
                         width: expanded ? 34 : 30,
                         height: expanded ? 34 : 30,
                         fit: BoxFit.cover,
+                        filterQuality: FilterQuality.high,
                       ),
                     ),
                     if (expanded) ...[
@@ -527,7 +541,33 @@ class _MainShellState extends State<MainShell> {
             ],
           ),
         ),
+      );
+
+    final Widget panel = tp.acrylicEffect
+        ? AppGlass(
+            borderRadius: BorderRadius.zero,
+            blur: 22,
+            opacity: tp.acrylicOpacity,
+            tintColor: scheme.surface,
+            borderColor: Colors.transparent,
+            backdrop: _SidebarAurora(scheme: scheme),
+            child: content,
+          )
+        : ColoredBox(color: chrome, child: content);
+
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 250),
+      curve: Curves.easeOutCubic,
+      width: expanded ? 220 : 56,
+      decoration: BoxDecoration(
+        border: Border(
+          right: BorderSide(
+            color: scheme.outlineVariant.withAlpha(120),
+            width: 1,
+          ),
+        ),
       ),
+      child: ClipRect(child: panel),
     );
   }
 
@@ -562,7 +602,8 @@ class _MainShellState extends State<MainShell> {
         ? AppGlass(
             borderRadius: radius,
             opacity: tp.acrylicOpacity,
-            blur: 24,
+            // 内容从 Dock 下方滚过时每帧都会重新模糊，20 在观感与开销间更均衡
+            blur: 20,
             child: dock,
           )
         : ClipRRect(
@@ -575,7 +616,12 @@ class _MainShellState extends State<MainShell> {
 
     return Padding(
       padding: EdgeInsets.fromLTRB(21, 0, 21, bottomMargin),
-      child: Center(
+      // 必须用带 heightFactor 的 Align 让高度收紧到 Dock 本身：
+      // Scaffold 给 bottomNavigationBar 的是「宽固定、高 0..整屏」的宽松约束，
+      // 普通 Center 会撑满整屏，body 高度变 0（竖屏只剩导航栏）。
+      child: Align(
+        alignment: Alignment.center,
+        heightFactor: 1,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 398),
           child: SizedBox(
@@ -596,6 +642,51 @@ class _MainShellState extends State<MainShell> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// 侧栏亚克力底纹：几团彩色光斑被 BackdropFilter 模糊成柔和的毛玻璃色块。
+/// 关闭亚克力时不构建，侧栏保持纯色 chrome。
+class _SidebarAurora extends StatelessWidget {
+  const _SidebarAurora({required this.scheme});
+
+  final ColorScheme scheme;
+
+  Widget _blob(
+    double size,
+    Color color, {
+    double? top,
+    double? left,
+    double? right,
+    double? bottom,
+  }) {
+    return Positioned(
+      top: top,
+      left: left,
+      right: right,
+      bottom: bottom,
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRect(
+      child: Stack(
+        children: [
+          Positioned.fill(child: ColoredBox(color: scheme.surface)),
+          _blob(230, scheme.primary.withAlpha(86), top: -80, left: -80),
+          _blob(180, scheme.tertiary.withAlpha(70), top: 170, right: -70),
+          _blob(160, scheme.secondary.withAlpha(58), bottom: 150, left: -50),
+          _blob(110, scheme.primaryContainer.withAlpha(90),
+              bottom: -30, right: 12),
+        ],
       ),
     );
   }
@@ -898,14 +989,11 @@ class _FadeIndexedStackState extends State<_FadeIndexedStack>
   Widget build(BuildContext context) {
     return FadeTransition(
       opacity: CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic),
-      child: IndexedStack(
+      // 懒加载：未访问过的主页面先不挂载，访问过后保留状态；
+      // 非当前页关闭 Ticker，避免离屏动画/加载圈驱动帧。
+      child: AppLazyIndexedStack(
         index: widget.index,
-        children: [
-          // IndexedStack 只绘制当前页，但非当前页的动画/加载圈仍会驱动帧；
-          // 显式关闭其 Ticker，避免桌面端闲置页面持续重绘。
-          for (var i = 0; i < widget.children.length; i++)
-            TickerMode(enabled: i == widget.index, child: widget.children[i]),
-        ],
+        children: widget.children,
       ),
     );
   }

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 落·乾坤 应用内更新 FileProvider 路径：
+     Flutter 侧把 APK 下载到 getTemporaryDirectory()（Android 即 Context.getCacheDir()）
+     下的 luo_qiankun_updates/<tag>/<asset>.apk，这里只暴露该子目录。 -->
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <cache-path
+        name="luo_qiankun_updates"
+        path="luo_qiankun_updates/" />
+</paths>

@@ -11,6 +11,11 @@ class AppConstants {
   /// 版本号（与 pubspec.yaml 的 version 保持一致，发版时同步更新）
   static const String appVersion = '1.3.0';
 
+  /// 构建号（CI 通过 --dart-define=APP_BUILD_NUMBER=${{ github.run_number }} 注入，
+  /// 对应 Release tag `beta-v<构建号>`；本地构建未注入时为空字符串）
+  static const String appBuildNumber =
+      String.fromEnvironment('APP_BUILD_NUMBER');
+
   /// 数据库名称
   static const String databaseName = 'qiankunyi.db';
 

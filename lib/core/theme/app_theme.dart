@@ -8,6 +8,7 @@
 //   · 纯黑模式（OLED）与动态取色一致
 
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 /// 配色方案枚举（不使用增强枚举字段，确保 CI 兼容）
@@ -148,6 +149,11 @@ class AppSurfaces {
 class AppTheme {
   AppTheme._();
 
+  /// 主题缓存：MaterialApp 会随 Provider 通知重建，而 ColorScheme.fromSeed
+  /// 与整套 ThemeData 构造相当昂贵。按「明暗 + 配色 + 纯黑」缓存，
+  /// 避免侧栏展开/收拢、切换设置时重复计算主题。
+  static final Map<String, ThemeData> _themeCache = <String, ThemeData>{};
+
   /// 获取对应配色方案的亮色主题
   static ThemeData lightTheme(
     ColorSchemeType type, {
@@ -155,7 +161,11 @@ class AppTheme {
     double acrylicOpacity = 0.75,
     bool pureBlack = false,
   }) {
-    return _build(type, Brightness.light, pureBlack: false);
+    final key = 'light|${type.name}';
+    return _themeCache.putIfAbsent(
+      key,
+      () => _build(type, Brightness.light, pureBlack: false),
+    );
   }
 
   /// 获取对应配色方案的暗色主题
@@ -165,7 +175,11 @@ class AppTheme {
     double acrylicOpacity = 0.75,
     bool pureBlack = false,
   }) {
-    return _build(type, Brightness.dark, pureBlack: pureBlack);
+    final key = 'dark|${type.name}|$pureBlack';
+    return _themeCache.putIfAbsent(
+      key,
+      () => _build(type, Brightness.dark, pureBlack: pureBlack),
+    );
   }
 
   static ThemeData _build(
@@ -224,6 +238,9 @@ class AppTheme {
     }
 
     final isDark = brightness == Brightness.dark;
+    final isDesktop = defaultTargetPlatform == TargetPlatform.linux ||
+        defaultTargetPlatform == TargetPlatform.macOS ||
+        defaultTargetPlatform == TargetPlatform.windows;
     final base = ThemeData(
       useMaterial3: true,
       brightness: brightness,
@@ -576,7 +593,8 @@ class AppTheme {
 
       // ── 滚动条：桌面端常显、细胶囊 ──
       scrollbarTheme: ScrollbarThemeData(
-        thumbVisibility: const WidgetStatePropertyAll(true),
+        // 仅桌面端常显；移动端不常驻滚动条，避免多余的绘制与遮挡
+        thumbVisibility: WidgetStatePropertyAll(isDesktop),
         thickness: const WidgetStatePropertyAll(6),
         radius: const Radius.circular(8),
         thumbColor: WidgetStateProperty.resolveWith(

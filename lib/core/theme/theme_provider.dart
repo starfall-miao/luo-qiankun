@@ -18,7 +18,7 @@ class ThemeProvider extends ChangeNotifier {
   ThemeMode _themeMode = ThemeMode.system;
   ColorSchemeType _colorScheme = ColorSchemeType.xuanZi;
   bool _useAcrylic = true;
-  double _acrylicOpacity = 0.75;
+  double _acrylicOpacity = 0.68;
   bool _renderDebug = false;
   bool _immersiveMode = false;
   bool _pureBlack = false;
@@ -55,7 +55,7 @@ class ThemeProvider extends ChangeNotifier {
     _themeMode = _parseMode(prefs.getString(_modeKey) ?? 'system');
     _colorScheme = _parseColor(prefs.getString(_colorKey) ?? 'xuanZi');
     _useAcrylic = prefs.getBool(_acrylicKey) ?? true;
-    _acrylicOpacity = prefs.getDouble(_opacityKey) ?? 0.75;
+    _acrylicOpacity = prefs.getDouble(_opacityKey) ?? 0.68;
     _pureBlack = prefs.getBool(_pureBlackKey) ?? false;
     _floatingNav = prefs.getBool(_floatingNavKey) ?? true;
     _sidebarExpanded = prefs.getBool(_sidebarExpandedKey) ?? true;

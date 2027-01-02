@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/app_ui.dart';
 import '../../../core/utils/constants.dart';
+import '../../update/update_page.dart';
 
 class AboutPage extends StatelessWidget {
   const AboutPage({super.key});
@@ -33,6 +34,7 @@ class AboutPage extends StatelessWidget {
                     'assets/images/app_icon.png',
                     width: 96,
                     height: 96,
+                    filterQuality: FilterQuality.high,
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -68,6 +70,15 @@ class AboutPage extends StatelessWidget {
                       color: scheme.primary,
                     ),
                   ),
+                ),
+                const SizedBox(height: 12),
+                // 检查更新入口（应用内更新 / 镜像下载）
+                OutlinedButton.icon(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const UpdatePage()),
+                  ),
+                  icon: const Icon(Icons.system_update, size: 18),
+                  label: const Text('检查更新'),
                 ),
               ],
             ),
